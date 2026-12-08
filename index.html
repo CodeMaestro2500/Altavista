@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Altavista Sistemas e Integração</title>
+<meta name="theme-color" content="#060313">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Altavista">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#060313;overflow:hidden}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#060313}
+  #ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#9cc7e6;
+      font:600 13px/1.4 system-ui,Segoe UI,Roboto,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;
+      background:radial-gradient(ellipse at 70% 20%,#3a1670 0%,transparent 45%),radial-gradient(ellipse at 15% 35%,#0d3a7a 0%,transparent 40%),#060313;z-index:2;transition:opacity .6s}
+  #ld i{width:64px;height:64px;border-radius:50%;border:3px solid rgba(57,208,255,.25);border-top-color:#39d0ff;box-shadow:0 0 24px rgba(57,208,255,.5);animation:g 1s linear infinite}
+  #ld.fim{opacity:0;pointer-events:none}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="ld"><i></i>Carregando</div>
+<iframe id="app" title="Altavista Sistemas e Integração" allow="camera; geolocation; fullscreen; clipboard-write"></iframe>
+<script>
+  /* Endereço /exec do seu Apps Script (Implantar › Gerenciar implantações › URL do app da Web) */
+  const EXEC = 'https://script.google.com/macros/s/AKfycbyDDptRWf80qr_ZTQGCZkEOMrM2W9-4Kf57TWvpaMDgf7feZloo-eV0M_uBQtCuA-s7/exec';
+
+  const app = document.getElementById('app'), ld = document.getElementById('ld');
+  app.addEventListener('load', () => { ld.classList.add('fim'); setTimeout(() => ld.remove(), 700); });
+  app.src = EXEC + location.search;   // repassa ?amb=...&t=... dos QR codes
+</script>
+</body>
+</html>
