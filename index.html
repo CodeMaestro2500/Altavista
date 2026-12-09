@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  html,body{margin:0;height:100%;background:#060313;overflow:hidden}
+  html,body{margin:0;height:100%;background:#060313;overflow:hidden;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
   #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#060313}
   #ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#9cc7e6;
       font:600 13px/1.4 system-ui,Segoe UI,Roboto,Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase;
@@ -20,18 +20,94 @@
   #ld i{width:64px;height:64px;border-radius:50%;border:3px solid rgba(57,208,255,.25);border-top-color:#39d0ff;box-shadow:0 0 24px rgba(57,208,255,.5);animation:g 1s linear infinite}
   #ld.fim{opacity:0;pointer-events:none}
   @keyframes g{to{transform:rotate(360deg)}}
+  /* leitor de QR */
+  #lq{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #lq video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .m{position:relative;width:min(70vw,300px);aspect-ratio:1;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);border-radius:18px;border:3px solid #39d0ff}
+  .ln{position:absolute;left:8%;right:8%;height:2px;background:#39d0ff;box-shadow:0 0 12px #39d0ff;animation:a 2s ease-in-out infinite}
+  @keyframes a{0%,100%{top:10%}50%{top:88%}}
+  .t{position:relative;color:#fff;margin-top:22px;text-align:center;padding:0 24px;font-size:15px;text-shadow:0 1px 4px #000}
+  .b{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+  .b button,.b label{border:0;border-radius:12px;padding:14px 18px;font:600 15px system-ui,Arial;background:#fff;color:#0f2b55;cursor:pointer}
+  .b .p{background:#1aa6ff;color:#fff}
+  .b input{display:none}
 </style>
 </head>
 <body>
 <div id="ld"><i></i>Carregando</div>
 <iframe id="app" title="Altavista Sistemas e Integração" allow="camera; geolocation; fullscreen; clipboard-write"></iframe>
 <script>
-  /* Endereço /exec do seu Apps Script (Implantar › Gerenciar implantações › URL do app da Web) */
+  /* Endereço /exec do seu Apps Script (Implantar > Gerenciar implantações > URL do app da Web) */
   const EXEC = 'https://script.google.com/macros/s/AKfycbyDDptRWf80qr_ZTQGCZkEOMrM2W9-4Kf57TWvpaMDgf7feZloo-eV0M_uBQtCuA-s7/exec';
 
   const app = document.getElementById('app'), ld = document.getElementById('ld');
+  function abrir(qs) {
+    const p = new URLSearchParams(qs || ''); p.set('casca', '1');
+    app.src = EXEC + '?' + p.toString();
+  }
   app.addEventListener('load', () => { ld.classList.add('fim'); setTimeout(() => ld.remove(), 700); });
-  app.src = EXEC + location.search;   // repassa ?amb=...&t=... dos QR codes
+  abrir(location.search);   /* repassa ?amb=...&t=... dos QR codes */
+
+  /* ---------- Leitor de QR: o app pede, a casca abre a câmera (aqui a câmera é liberada) ---------- */
+  const LQ = {};
+  addEventListener('message', e => {
+    if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(new URL(e.origin).hostname)) return;
+    if (e.data && e.data.fc === 'scan') abrirLeitor();
+  });
+  function jsqr() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = ok; s.onerror = nok; document.head.appendChild(s); });
+  }
+  async function ler(fonte, w, h) {
+    if ('BarcodeDetector' in window) { try { LQ.bd = LQ.bd || new BarcodeDetector({ formats: ['qr_code'] }); const r = await LQ.bd.detect(fonte); return r && r.length ? r[0].rawValue : ''; } catch (e) { LQ.bd = null; } }
+    await jsqr();
+    const c = LQ.cv || (LQ.cv = document.createElement('canvas')), k = Math.min(1, 800 / Math.max(w, h));
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(fonte, 0, 0, c.width, c.height);
+    const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    return r ? r.data : '';
+  }
+  function tratar(txt) {
+    let amb = '', t = '';
+    try { const u = new URL(txt); amb = u.searchParams.get('amb') || ''; t = u.searchParams.get('t') || ''; } catch (e) {}
+    if (!amb) { aviso('QR não reconhecido. Aponte para o QR de um ambiente.'); return false; }
+    try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
+    fechar();
+    abrir('amb=' + encodeURIComponent(amb) + (t ? '&t=' + encodeURIComponent(t) : ''));
+    return true;
+  }
+  function aviso(m) { const t = document.querySelector('#lq .t'); if (t) t.innerHTML = m; }
+  async function abrirLeitor() {
+    fechar();
+    const d = document.createElement('div'); d.id = 'lq';
+    d.innerHTML = '<video playsinline muted autoplay></video><div class="m"><div class="ln"></div></div><div class="t">Aponte para o QR code do ambiente</div>' +
+      '<div class="b"><button onclick="fechar()">Fechar</button><button id="lz" style="display:none" onclick="luz()">Lanterna</button>' +
+      '<label class="p">Tirar foto do QR<input type="file" accept="image/png,image/jpeg,image/webp,image/heic" capture="environment" onchange="foto(this)"></label></div>';
+    document.body.appendChild(d);
+    const v = d.querySelector('video');
+    try {
+      LQ.st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      v.srcObject = LQ.st; await v.play();
+      const tr = LQ.st.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.torch) document.getElementById('lz').style.display = '';
+      LQ.ok = 0;
+      const loop = async () => {
+        if (!document.getElementById('lq') || LQ.ok) return;
+        if (v.readyState >= 2) { try { const r = await ler(v, v.videoWidth, v.videoHeight); if (r && !LQ.ok) { LQ.ok = 1; if (!tratar(r)) setTimeout(() => { LQ.ok = 0; loop(); }, 1500); return; } } catch (e) {} }
+        LQ.tm = setTimeout(loop, 180);
+      };
+      loop();
+    } catch (e) {
+      aviso((e && e.name === 'NotAllowedError' ? 'A permissão da câmera foi negada.' : 'Não foi possível abrir a câmera.') + '<br>Toque em <b>Tirar foto do QR</b>.');
+    }
+  }
+  async function luz() { try { LQ.l = !LQ.l; await LQ.st.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: LQ.l }] }); } catch (e) {} }
+  function fechar() { clearTimeout(LQ.tm); if (LQ.st) { LQ.st.getTracks().forEach(t => t.stop()); LQ.st = null; } LQ.l = false; const d = document.getElementById('lq'); if (d) d.remove(); }
+  function foto(inp) {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = async () => { try { const r = await ler(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); if (!r || !tratar(r)) aviso('Não encontrei um QR na foto. Tente mais perto e com boa luz.'); } catch (e) { aviso('Falha ao ler a foto.'); } };
+    img.src = url; inp.value = '';
+  }
 </script>
 </body>
 </html>
