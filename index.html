@@ -52,7 +52,7 @@
   const LQ = {};
   addEventListener('message', e => {
     if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(new URL(e.origin).hostname)) return;
-    if (e.data && e.data.fc === 'scan') abrirLeitor();
+    if (e.data && e.data.fc === 'scan') { LQ.volta = !!e.data.volta; abrirLeitor(); }
   });
   function jsqr() {
     if (window.jsQR) return Promise.resolve();
@@ -73,8 +73,15 @@
     if (!amb) { aviso('QR não reconhecido. Aponte para o QR de um ambiente.'); return false; }
     try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
     fechar();
+    if (LQ.volta) { LQ.volta = false; devolver(app.contentWindow, txt, 0); return true; }
     abrir('amb=' + encodeURIComponent(amb) + (t ? '&t=' + encodeURIComponent(t) : ''));
     return true;
+  }
+  /* devolve o QR lido para a tela que pediu (o app fica em quadros internos do Google) */
+  function devolver(w, txt, n) {
+    try { w.postMessage({ fc: 'qr', txt: txt }, '*'); } catch (e) {}
+    if (n > 3) return;
+    try { for (let i = 0; i < w.frames.length; i++) devolver(w.frames[i], txt, n + 1); } catch (e) {}
   }
   function aviso(m) { const t = document.querySelector('#lq .t'); if (t) t.innerHTML = m; }
   async function abrirLeitor() {
