@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Design System ALTAVISTA: tokens (fonte única de cores, tipografia e raios) */
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-marca: "Space Grotesk", "Inter", sans-serif;
+  --color-marinho: #0B1F3A;
+  --color-marinho-2: #12345C;
+  --color-ciano: #7DD3FC;
+  --color-primaria: #0B6BCB;
+  --color-tinta: #0B2B4F;
+  --color-mudo: #5B7591;
+  --color-borda: #E1E9F2;
+  --color-fundo: #EEF3F8;
+}
+
+html, body, #raiz { min-height: 100%; }
+body { background: var(--color-fundo); color: var(--color-tinta); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-primaria); outline-offset: 2px; }
+
+@keyframes balanco { 0%, 100% { transform: rotate(-0.5deg); } 50% { transform: rotate(0.5deg); } }
+.balanca { animation: balanco .6s ease-in-out infinite; }
+.balanca:nth-child(2n) { animation-delay: .15s; }
+@keyframes vortice { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
