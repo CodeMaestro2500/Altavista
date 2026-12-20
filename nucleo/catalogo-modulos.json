@@ -1,0 +1,1203 @@
+{
+  "$comentario": "Catálogo único de módulos do ALTAVISTA (fonte de verdade). Lido pelo app do núcleo (app/src/catalogo.ts) e copiado para ADM_CATALOGO do sistema atual com: node scripts/catalogo.mjs gerar-gas. Ver docs/contrato-de-modulo.md.",
+  "versao": "2026-12-20",
+  "grupos": [
+    {
+      "nome": "Operação",
+      "cor": "#1D4ED8",
+      "largo": true
+    },
+    {
+      "nome": "Monitoramento",
+      "cor": "#0B1F3A",
+      "largo": false
+    },
+    {
+      "nome": "Qualidade",
+      "cor": "#A16207",
+      "largo": false
+    },
+    {
+      "nome": "Garagem e mobilidade",
+      "cor": "#7C3AED",
+      "largo": true
+    },
+    {
+      "nome": "Portaria e acesso",
+      "cor": "#0E7490",
+      "largo": true
+    },
+    {
+      "nome": "Moradores",
+      "cor": "#BE185D",
+      "largo": true
+    },
+    {
+      "nome": "Comunicação e governança",
+      "cor": "#C2410C",
+      "largo": true
+    },
+    {
+      "nome": "Financeiro",
+      "cor": "#15803D",
+      "largo": true
+    },
+    {
+      "nome": "Pessoas e sistema",
+      "cor": "#334155",
+      "largo": false
+    },
+    {
+      "nome": "Comunidade",
+      "cor": "#6D28D9",
+      "largo": false
+    }
+  ],
+  "perfis": [
+    {
+      "k": "padrao",
+      "nome": "Padrão (básico)",
+      "ligados": [
+        "dash",
+        "limpeza",
+        "manut",
+        "cotacoes",
+        "ocorr",
+        "laudos",
+        "contratos",
+        "forn",
+        "insp",
+        "rel",
+        "portaria",
+        "encom",
+        "morad",
+        "unid",
+        "blocos",
+        "reservas",
+        "comunic",
+        "assemb",
+        "docs",
+        "financ",
+        "prestcont",
+        "func",
+        "agenda"
+      ]
+    },
+    {
+      "k": "pequeno",
+      "nome": "Pequeno",
+      "base": "padrao",
+      "mais": [
+        "chamados",
+        "cobranca",
+        "multas",
+        "achados"
+      ]
+    },
+    {
+      "k": "medio",
+      "nome": "Médio",
+      "base": "padrao",
+      "mais": [
+        "monit",
+        "obras",
+        "clavic",
+        "cameras",
+        "sensores",
+        "avalserv",
+        "pesquisa",
+        "vagas",
+        "resvagas",
+        "veiculos",
+        "bicic",
+        "acesso",
+        "prestad",
+        "mudancas",
+        "rondas",
+        "pets",
+        "chamados",
+        "multas",
+        "conselho",
+        "lgpd",
+        "cobranca",
+        "consumo",
+        "seguros",
+        "assist",
+        "achados"
+      ]
+    },
+    {
+      "k": "grande",
+      "nome": "Grande",
+      "todos": true,
+      "exceto": [
+        "manobra",
+        "concierge",
+        "classif"
+      ]
+    },
+    {
+      "k": "alto",
+      "nome": "Alto padrão",
+      "todos": true
+    }
+  ],
+  "favoritos_padrao": [
+    "dash",
+    "ocorr",
+    "cotacoes"
+  ],
+  "modulos": [
+    {
+      "id": "dash",
+      "grupo": "Qualidade",
+      "nome": "Dashboard",
+      "descricao": "Indicadores por módulo, filtros e período",
+      "nivel": "SUPERVISOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "chart",
+      "cor": "azul",
+      "atual": {
+        "tela": "adm.dash",
+        "icone": "chart"
+      }
+    },
+    {
+      "id": "monit",
+      "grupo": "Monitoramento",
+      "nome": "Central de Monitoramento",
+      "descricao": "Reservatórios, bombas, elevadores, subsolo, energia e câmeras ao vivo",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "monitor",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "monitor"
+      }
+    },
+    {
+      "id": "limpeza",
+      "grupo": "Operação",
+      "nome": "Limpeza e conservação",
+      "descricao": "Plano da semana, atividades e QR",
+      "nivel": "COLABORADOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "broom",
+      "cor": "ciano",
+      "atual": {
+        "tela": "fac.rotina",
+        "icone": "broom"
+      }
+    },
+    {
+      "id": "manut",
+      "grupo": "Operação",
+      "nome": "Controle de manutenção",
+      "descricao": "Equipamentos, preventivas e ordens de serviço",
+      "nivel": "SUPERVISOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "wrench",
+      "cor": "azul",
+      "atual": {
+        "tela": "man.painel",
+        "icone": "wrench"
+      }
+    },
+    {
+      "id": "ocorr",
+      "grupo": "Operação",
+      "nome": "Controle de ocorrências",
+      "descricao": "Vistorias, Kanban e cotações",
+      "nivel": "SUPERVISOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "alert",
+      "cor": "verm",
+      "atual": {
+        "tela": "adm.ocorr",
+        "icone": "alert"
+      }
+    },
+    {
+      "id": "cotacoes",
+      "grupo": "Operação",
+      "nome": "Cotações",
+      "descricao": "Cada cotação até a contratação",
+      "nivel": "GESTOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "coins",
+      "cor": "amar",
+      "atual": {
+        "tela": "adm.cot",
+        "icone": "coins"
+      }
+    },
+    {
+      "id": "laudos",
+      "grupo": "Operação",
+      "nome": "Laudos e obrigações",
+      "descricao": "AVCB, SPDA, caixa d’água, PMOC, elevadores",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "shield",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "seg"
+      }
+    },
+    {
+      "id": "contratos",
+      "grupo": "Operação",
+      "nome": "Contratos",
+      "descricao": "Elevadores, bombas, portões: vencimento e reajuste",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "doc",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "doc"
+      }
+    },
+    {
+      "id": "forn",
+      "grupo": "Operação",
+      "nome": "Fornecedores",
+      "descricao": "Empresas, contatos e propostas",
+      "nivel": "GESTOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "truck",
+      "cor": "cinza",
+      "atual": {
+        "tela": "adm.forn",
+        "icone": "truck"
+      }
+    },
+    {
+      "id": "obras",
+      "grupo": "Operação",
+      "nome": "Obras nas unidades",
+      "descricao": "Reformas NBR 16280, ART e aprovação",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "home",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "home"
+      }
+    },
+    {
+      "id": "patrim",
+      "grupo": "Operação",
+      "nome": "Patrimônio",
+      "descricao": "Bens do condomínio com QR e valor",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "box",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "box"
+      }
+    },
+    {
+      "id": "clavic",
+      "grupo": "Operação",
+      "nome": "Claviculário",
+      "descricao": "Retirada e devolução de chaves",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "key",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "key"
+      }
+    },
+    {
+      "id": "cameras",
+      "grupo": "Monitoramento",
+      "nome": "Câmeras",
+      "descricao": "DVR, eventos e leitura de placas",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "eye",
+      "cor": "cinza",
+      "atual": {
+        "tela": "",
+        "icone": "cam"
+      }
+    },
+    {
+      "id": "sensores",
+      "grupo": "Monitoramento",
+      "nome": "Sensores e alarmes",
+      "descricao": "Inundação, incêndio, portas e temperatura",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "bell",
+      "cor": "verm",
+      "atual": {
+        "tela": "",
+        "icone": "bell"
+      }
+    },
+    {
+      "id": "crise",
+      "grupo": "Monitoramento",
+      "nome": "Gestão de crise",
+      "descricao": "Brigada, evacuação, simulados e pânico",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "alert",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "alert"
+      }
+    },
+    {
+      "id": "esg",
+      "grupo": "Monitoramento",
+      "nome": "Energia e água (ESG)",
+      "descricao": "Solar, reúso, consumo e coleta seletiva",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "bolt",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "bolt"
+      }
+    },
+    {
+      "id": "avalserv",
+      "grupo": "Qualidade",
+      "nome": "Avaliação de serviços",
+      "descricao": "Nota de terceirizadas e fornecedores",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "star",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "star"
+      }
+    },
+    {
+      "id": "pesquisa",
+      "grupo": "Qualidade",
+      "nome": "Pesquisa de satisfação",
+      "descricao": "Moradores avaliam limpeza e portaria",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "chat",
+      "cor": "rosa",
+      "atual": {
+        "tela": "",
+        "icone": "chat"
+      }
+    },
+    {
+      "id": "insp",
+      "grupo": "Qualidade",
+      "nome": "Inspeções",
+      "descricao": "Nota por ambiente e não conformidades",
+      "nivel": "SUPERVISOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "eye",
+      "cor": "verde",
+      "atual": {
+        "tela": "fac.insp",
+        "icone": "eye"
+      }
+    },
+    {
+      "id": "rel",
+      "grupo": "Qualidade",
+      "nome": "Relatórios",
+      "descricao": "Semanal, mensal e PDF com gráficos",
+      "nivel": "GESTOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [],
+      "icone": "print",
+      "cor": "azul",
+      "atual": {
+        "tela": "adm.rel",
+        "icone": "print"
+      }
+    },
+    {
+      "id": "vagas",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Mapa de vagas",
+      "descricao": "Planta da garagem, titulares, PcD e sorteio",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "map",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "map"
+      }
+    },
+    {
+      "id": "resvagas",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Reserva de vagas",
+      "descricao": "Visitantes, rotativas e aluguel entre vizinhos",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "cal",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "cal"
+      }
+    },
+    {
+      "id": "lavagem",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Lavagem de carros",
+      "descricao": "Agendamento, lavador credenciado e cobrança",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "drop",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "drop"
+      }
+    },
+    {
+      "id": "recarga",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Recarga elétrica",
+      "descricao": "Agenda, kWh por unidade e cobrança",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "bolt",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "bolt"
+      }
+    },
+    {
+      "id": "veiculos",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Veículos",
+      "descricao": "Placas, cadastro e leitura de placas",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "car",
+      "cor": "cinza",
+      "atual": {
+        "tela": "",
+        "icone": "car"
+      }
+    },
+    {
+      "id": "bicic",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Bicicletário",
+      "descricao": "Bicicletas e patinetes por unidade",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "car",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "car"
+      }
+    },
+    {
+      "id": "manobra",
+      "grupo": "Garagem e mobilidade",
+      "nome": "Manobrista",
+      "descricao": "Valet, chaves e fila de retirada",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "key",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "key"
+      }
+    },
+    {
+      "id": "portaria",
+      "grupo": "Portaria e acesso",
+      "nome": "Portaria",
+      "descricao": "Visitantes, prestadores e livro da portaria",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "door",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "ace"
+      }
+    },
+    {
+      "id": "acesso",
+      "grupo": "Portaria e acesso",
+      "nome": "Controle de acesso",
+      "descricao": "Tags, facial, QR e liberações",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "qr",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "ace"
+      }
+    },
+    {
+      "id": "encom",
+      "grupo": "Portaria e acesso",
+      "nome": "Encomendas",
+      "descricao": "Recebimento e retirada com aviso",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "box",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "box"
+      }
+    },
+    {
+      "id": "armarios",
+      "grupo": "Portaria e acesso",
+      "nome": "Armários inteligentes",
+      "descricao": "Smart lockers integrados às encomendas",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "hardware"
+      ],
+      "icone": "grid",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "grid"
+      }
+    },
+    {
+      "id": "prestad",
+      "grupo": "Portaria e acesso",
+      "nome": "Prestadores credenciados",
+      "descricao": "Documentos em dia para entrar",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "doc",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "doc"
+      }
+    },
+    {
+      "id": "mudancas",
+      "grupo": "Portaria e acesso",
+      "nome": "Mudanças",
+      "descricao": "Agendamento, regras e elevador",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "truck",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "truck"
+      }
+    },
+    {
+      "id": "rondas",
+      "grupo": "Portaria e acesso",
+      "nome": "Rondas",
+      "descricao": "Pontos de ronda dos vigias pelo celular",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "pin",
+      "cor": "verm",
+      "atual": {
+        "tela": "",
+        "icone": "pin"
+      }
+    },
+    {
+      "id": "morad",
+      "grupo": "Moradores",
+      "nome": "Moradores",
+      "descricao": "Cadastro de moradores e dependentes",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "users",
+      "cor": "rosa",
+      "atual": {
+        "tela": "",
+        "icone": "users"
+      }
+    },
+    {
+      "id": "unid",
+      "grupo": "Moradores",
+      "nome": "Unidades",
+      "descricao": "Apartamentos, vagas e proprietários",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "home",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "home"
+      }
+    },
+    {
+      "id": "blocos",
+      "grupo": "Moradores",
+      "nome": "Blocos",
+      "descricao": "Torres, pavimentos e áreas comuns",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "grid",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "fac"
+      }
+    },
+    {
+      "id": "pets",
+      "grupo": "Moradores",
+      "nome": "Pets",
+      "descricao": "Animais por unidade, vacinas e regras",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "heart",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "heart"
+      }
+    },
+    {
+      "id": "reservas",
+      "grupo": "Moradores",
+      "nome": "Reservas",
+      "descricao": "Salão, academia, spa, quadra e convidados",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "cal",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "cal"
+      }
+    },
+    {
+      "id": "chamados",
+      "grupo": "Moradores",
+      "nome": "Chamados do morador",
+      "descricao": "Pedidos e reclamações com prazo",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "chat",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "chat"
+      }
+    },
+    {
+      "id": "concierge",
+      "grupo": "Moradores",
+      "nome": "Concierge e serviços",
+      "descricao": "Personal, pet care, diarista, lavanderia",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "bell",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "bell"
+      }
+    },
+    {
+      "id": "comunic",
+      "grupo": "Comunicação e governança",
+      "nome": "Comunicados",
+      "descricao": "Avisos, circulares e enquetes",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "chat",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "chat"
+      }
+    },
+    {
+      "id": "assemb",
+      "grupo": "Comunicação e governança",
+      "nome": "Assembleias",
+      "descricao": "Pautas, presença e votação online",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "users",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "users"
+      }
+    },
+    {
+      "id": "docs",
+      "grupo": "Comunicação e governança",
+      "nome": "Documentos",
+      "descricao": "Atas, convenção e regimento",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "doc",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "doc"
+      }
+    },
+    {
+      "id": "multas",
+      "grupo": "Comunicação e governança",
+      "nome": "Multas e advertências",
+      "descricao": "Notificações, prazos e recursos",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "alert",
+      "cor": "verm",
+      "atual": {
+        "tela": "",
+        "icone": "alert"
+      }
+    },
+    {
+      "id": "conselho",
+      "grupo": "Comunicação e governança",
+      "nome": "Painel do conselho",
+      "descricao": "Indicadores e aprovações do conselho",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "chart",
+      "cor": "cinza",
+      "atual": {
+        "tela": "",
+        "icone": "chart"
+      }
+    },
+    {
+      "id": "juridico",
+      "grupo": "Comunicação e governança",
+      "nome": "Jurídico",
+      "descricao": "Ações e prazos a favor e contra",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "bank",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "bank"
+      }
+    },
+    {
+      "id": "lgpd",
+      "grupo": "Comunicação e governança",
+      "nome": "LGPD",
+      "descricao": "Consentimentos e acessos a dados",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "shield",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "seg"
+      }
+    },
+    {
+      "id": "financ",
+      "grupo": "Financeiro",
+      "nome": "Financeiro",
+      "descricao": "Receitas, despesas e fundo de reserva",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "money",
+      "cor": "verde",
+      "atual": {
+        "tela": "",
+        "icone": "money"
+      }
+    },
+    {
+      "id": "cobranca",
+      "grupo": "Financeiro",
+      "nome": "Cobrança e inadimplência",
+      "descricao": "Boletos, acordos e lembretes",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "money",
+      "cor": "verm",
+      "atual": {
+        "tela": "",
+        "icone": "money"
+      }
+    },
+    {
+      "id": "prestcont",
+      "grupo": "Financeiro",
+      "nome": "Prestação de contas",
+      "descricao": "Balancete, orçado × realizado",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "chart",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "chart"
+      }
+    },
+    {
+      "id": "consumo",
+      "grupo": "Financeiro",
+      "nome": "Consumo",
+      "descricao": "Água, energia e gás por unidade",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "drop",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "drop"
+      }
+    },
+    {
+      "id": "seguros",
+      "grupo": "Financeiro",
+      "nome": "Seguros",
+      "descricao": "Apólice, coberturas e sinistros",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "shield",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "seg"
+      }
+    },
+    {
+      "id": "func",
+      "grupo": "Pessoas e sistema",
+      "nome": "Funcionários",
+      "descricao": "Escalas, férias, EPIs e treinamentos",
+      "nivel": "GESTOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "user",
+      "cor": "ciano",
+      "atual": {
+        "tela": "",
+        "icone": "user"
+      }
+    },
+    {
+      "id": "agenda",
+      "grupo": "Pessoas e sistema",
+      "nome": "Agenda",
+      "descricao": "Manutenções, vistorias e eventos",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "cal",
+      "cor": "amar",
+      "atual": {
+        "tela": "",
+        "icone": "cal"
+      }
+    },
+    {
+      "id": "assist",
+      "grupo": "Pessoas e sistema",
+      "nome": "Assistente Altavista",
+      "descricao": "Pergunte por texto ou voz",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [
+        "ia",
+        "rive"
+      ],
+      "icone": "chat",
+      "cor": "roxo",
+      "atual": {
+        "tela": "",
+        "icone": "chat"
+      }
+    },
+    {
+      "id": "users",
+      "grupo": "Pessoas e sistema",
+      "nome": "Usuários e permissões",
+      "descricao": "Perfis, PIN e acessos",
+      "nivel": "ADMIN",
+      "situacao": "atual",
+      "fixo": true,
+      "custo": [],
+      "icone": "users",
+      "cor": "azul",
+      "atual": {
+        "tela": "adm.users",
+        "icone": "users"
+      }
+    },
+    {
+      "id": "config",
+      "grupo": "Pessoas e sistema",
+      "nome": "Configurações",
+      "descricao": "Jornada, aprovadores e preferências",
+      "nivel": "ADMIN",
+      "situacao": "atual",
+      "fixo": true,
+      "custo": [],
+      "icone": "gear",
+      "cor": "cinza",
+      "atual": {
+        "tela": "adm.config",
+        "icone": "gear"
+      }
+    },
+    {
+      "id": "mods",
+      "grupo": "Pessoas e sistema",
+      "nome": "Módulos do condomínio",
+      "descricao": "Ligar ou desligar módulos do condomínio",
+      "nivel": "ADMIN",
+      "situacao": "pronto",
+      "fixo": true,
+      "custo": [],
+      "icone": "grid",
+      "cor": "verde",
+      "atual": {
+        "tela": "adm.mods",
+        "icone": "grid"
+      }
+    },
+    {
+      "id": "custos",
+      "grupo": "Pessoas e sistema",
+      "nome": "Custos e contratações",
+      "descricao": "O que teria custo e ainda não foi contratado",
+      "nivel": "ADMIN",
+      "situacao": "pronto",
+      "fixo": true,
+      "custo": [],
+      "icone": "coins",
+      "cor": "amar",
+      "atual": {
+        "tela": "adm.custos",
+        "icone": "coins"
+      }
+    },
+    {
+      "id": "audit",
+      "grupo": "Pessoas e sistema",
+      "nome": "Auditoria",
+      "descricao": "Quem fez o quê e quando",
+      "nivel": "ADMIN",
+      "situacao": "atual",
+      "fixo": true,
+      "custo": [],
+      "icone": "clock",
+      "cor": "cinza",
+      "atual": {
+        "tela": "adm.audit",
+        "icone": "hist"
+      }
+    },
+    {
+      "id": "achados",
+      "grupo": "Comunidade",
+      "nome": "Achados e perdidos",
+      "descricao": "Itens encontrados na portaria",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "search",
+      "cor": "azul",
+      "atual": {
+        "tela": "",
+        "icone": "search"
+      }
+    },
+    {
+      "id": "classif",
+      "grupo": "Comunidade",
+      "nome": "Classificados",
+      "descricao": "Compra, venda e troca entre vizinhos",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "tag",
+      "cor": "laranja",
+      "atual": {
+        "tela": "",
+        "icone": "tag"
+      }
+    },
+    {
+      "id": "parceiros",
+      "grupo": "Comunidade",
+      "nome": "Parceiros e serviços",
+      "descricao": "Indicações e descontos para moradores",
+      "nivel": "SUPERVISOR",
+      "situacao": "breve",
+      "fixo": false,
+      "custo": [],
+      "icone": "heart",
+      "cor": "rosa",
+      "atual": {
+        "tela": "",
+        "icone": "heart"
+      }
+    }
+  ]
+}

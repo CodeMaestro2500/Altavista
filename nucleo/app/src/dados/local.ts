@@ -36,7 +36,7 @@ export function repositorioLocal(): Repositorio {
     },
     async sessaoAtual() { return sessaoDe(ler().sessao); },
     async sair() { const e = ler(); e.sessao = null; gravar(e); },
-    async modulos() { await espera(); return ler().modulos; },
+    async modulos() { await espera(); const m = ler().modulos; return { ...m, ligados: [...new Set([...m.ligados, ...FIXOS])] }; }, // módulo fixo novo no catálogo aparece também em demonstrações antigas
     async salvarModulos(c) {
       const s = sessaoDe(ler().sessao); if (s?.perfil !== 'ADMIN') throw new Error('Só o administrador altera os módulos do condomínio.');
       const e = ler(); e.modulos = { perfil: c.perfil, ligados: [...new Set([...c.ligados, ...FIXOS])] }; gravar(e);

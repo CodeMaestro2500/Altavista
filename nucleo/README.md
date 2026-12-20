@@ -37,6 +37,12 @@ Login, guarda de rota por perfil e módulo, Início com botões e divisões arra
 - **Módulos do condomínio**: gravados pela função `salvar_modulos()` numa transação só.
 - No app, toda tela passa por uma guarda de rota única (`App.tsx`): perfil abaixo do mínimo → "Sem acesso"; módulo desligado → "Módulo desligado".
 
+## Migração 0003 — apagar condomínio
+O dono do banco apaga um condomínio e tudo dele some (antes a auditoria tentava gravar durante a cascata e o banco recusava; algumas tabelas também não tinham cascata). A exclusão fica em `condominios_excluidos`. O app continua sem poder apagar condomínio.
+
+## Catálogo único de módulos (A38)
+`nucleo/catalogo-modulos.json` é a lista única de módulos do núcleo e do sistema atual. Ver `docs/contrato-de-modulo.md` e `node scripts/catalogo.mjs`.
+
 `npm test` roda todos os arquivos `test/*.test.mjs` (isolamento, fluxo, permissões e os casos do agente de Qualidade).
 
 Docs: `docs/contrato-de-modulo.md`, `docs/adr/`. Skills: `.claude/skills/`.

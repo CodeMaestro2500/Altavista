@@ -6,7 +6,7 @@ description: Passo a passo para criar ou evoluir um módulo do ALTAVISTA no núc
 
 Leia antes: `altavista-padroes` e `docs/contrato-de-modulo.md`.
 
-1. **Catálogo** — em `nucleo/app/src/catalogo.ts` acrescente o item em `MODULOS`: id, grupo, nome, descrição, ícone, cor, nível mínimo, `situacao` (`breve` enquanto não existe tela).
+1. **Catálogo** — acrescente o item em `nucleo/catalogo-modulos.json` (fonte única; o app lê dele e `node nucleo/scripts/catalogo.mjs gerar-gas` gera o bloco para o Code.gs): id, grupo, nome, descrição, ícone, cor, nível mínimo, `situacao` (`breve` enquanto não existe tela).
 2. **Custo** — se o módulo depender de serviço pago, acrescente ou reutilize um item em `CUSTOS` com `modulos: [id]`. Use `bloqueia: true` só se o módulo não funcionar sem o serviço. Não contrate nada.
 3. **Banco** — nova migração `nucleo/db/migrations/NNNN_<modulo>.sql`:
    - tabelas com `condominio_id`, PK `id`, `unique (id, condominio_id)`, FKs compostas;
