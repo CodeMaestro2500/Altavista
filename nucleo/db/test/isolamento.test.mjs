@@ -1,25 +1,8 @@
-// Testes de isolamento multi-condomínio e permissões (rodar: node test/isolamento.test.mjs)
-import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
-const db = new PGlite();
-const sql = f => readFileSync(new URL(f, import.meta.url), 'utf8');
-await db.exec(sql('./00_auth_stub.sql'));
-await db.exec(sql('../migrations/0001_nucleo.sql'));
-
-const U = { A1: '00000000-0000-0000-0000-0000000000a1', A2: '00000000-0000-0000-0000-0000000000a2', A3: '00000000-0000-0000-0000-0000000000a3',
-            A4: '00000000-0000-0000-0000-0000000000a4', B1: '00000000-0000-0000-0000-0000000000b1' };
+// Testes de isolamento multi-condomínio e permissões (rodar: npm test, ou node test/isolamento.test.mjs)
+import { abrirBanco, ferramentas, U } from './_comum.mjs';
+const db = await abrirBanco();
+const { como, teste, deveFalhar, igual, fim } = ferramentas(db);
 for (const id of Object.values(U)) await db.query('insert into auth.users(id) values ($1)', [id]);
-
-async function como(uid, q, params = []) {
-  await db.exec('reset role');
-  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [uid]);
-  await db.exec('set role authenticated');
-  try { return await db.query(q, params); } finally { await db.exec('reset role'); }
-}
-let ok = 0, falhou = 0;
-async function teste(nome, fn) { try { await fn(); ok++; console.log('  ok  ', nome); } catch (e) { falhou++; console.log('  FALHOU', nome, '→', e.message); } }
-async function deveFalhar(p, trecho) { try { await p; } catch (e) { if (!trecho || e.message.includes(trecho)) return; throw new Error('erro diferente: ' + e.message); } throw new Error('deveria ter sido recusado'); }
-const igual = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}: esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`); };
 
 // Montagem: dois condomínios, cada um com seu admin
 const A = (await como(U.A1, "select public.criar_condominio('Unique Pinheiros','Admin A') as id")).rows[0].id;
@@ -62,5 +45,4 @@ await como(U.A1, "insert into preferencias_inicio(condominio_id,user_id,favorito
 await teste('zelador não lê o Início personalizado do admin', async () => igual((await como(U.A2, 'select count(*)::int n from preferencias_inicio')).rows[0].n, 0, 'linhas'));
 await teste('arquivo precisa ficar na pasta do próprio condomínio', () => deveFalhar(como(U.A1, "insert into arquivos(condominio_id,tabela,registro,caminho) values ($1,'ocorrencias',$2,$3)", [A, ocA.id, B + '/foto.jpg']), 'check'));
 
-console.log(`\n${ok} passaram, ${falhou} falharam`);
-process.exit(falhou ? 1 : 0);
+fim();

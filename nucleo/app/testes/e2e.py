@@ -1,4 +1,5 @@
-"""Teste de ponta a ponta do núcleo novo (modo demonstração). Rodar: npm run build && npx vite preview --port 4173 & python3 testes/e2e.py"""
+"""Teste de ponta a ponta do núcleo novo (modo demonstração). Rodar: npx vite build && npx vite preview --port 4173 & python3 testes/e2e.py
+Inclui os critérios de aceite do A22 (guarda de rota e login sem PINs no build de produção)."""
 from playwright.sync_api import sync_playwright
 URL = 'http://localhost:4173/'
 falhas, erros = [], []
@@ -12,7 +13,12 @@ def arrasta(q, a, b):
     q.mouse.up(); q.wait_for_timeout(300)
 with sync_playwright() as p:
     b = p.chromium.launch(); q = b.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce'); q.on('pageerror', lambda e: erros.append(str(e))); q.route('**/fonts.googleapis.com/**', lambda r: r.abort())
-    q.goto(URL); q.wait_for_selector('#login')
+    q.goto(URL); q.wait_for_selector('#login'); q.wait_for_timeout(300)
+    tela = q.locator('body').inner_text()
+    checa('PIN 2580' not in tela and 'usuários de teste' not in tela, 'A22: build de produção sem ?demo=1 não mostra PINs no login')
+    q.goto(URL + '?demo=1'); q.wait_for_selector('#login')
+    checa(q.locator('text=usuários de teste').count() == 1, 'A22: com ?demo=1 a demonstração mostra os usuários de teste')
+    q.click('text=usuários de teste'); checa(q.locator('text=PIN 2580').count() == 1, 'A22: lista de teste com ?demo=1 traz matrícula e PIN')
     q.fill('#login', '0001'); q.fill('#senha', '9999'); q.click('text=Entrar'); q.wait_for_timeout(400)
     checa(q.locator('[role=alert]').count() == 1, 'PIN errado mostra aviso')
     q.fill('#senha', '2580'); q.click('text=Entrar'); q.wait_for_selector('h1')
@@ -47,9 +53,28 @@ with sync_playwright() as p:
     q.screenshot(path='/tmp/n3_custos.png', full_page=True)
     q.click('text=Voltar'); q.wait_for_timeout(300); checa('/modulo/' in q.url, 'Voltar retorna à tela anterior')
     q.click('header >> text=Início'); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'Início volta para a tela de botões')
+    desl = 'laudos'
+    q.evaluate("(() => { const e = JSON.parse(localStorage.getItem('altavista.demo.v1')); e.modulos.ligados = e.modulos.ligados.filter(x => x !== 'laudos'); localStorage.setItem('altavista.demo.v1', JSON.stringify(e)); })()")
+    q.reload(); q.wait_for_selector('main h2')
+    q.evaluate(f"location.hash = '/modulo/{desl}'"); q.wait_for_timeout(300)
+    checa(q.locator('main h1').first.inner_text() == 'Módulo desligado', f'A22: admin em módulo desligado ({desl}) vê "Módulo desligado"')
+    q.evaluate("location.hash = '/modulo/naoexiste'"); q.wait_for_timeout(300)
+    checa(q.locator('main h1').first.inner_text() == 'Tela não encontrada', 'A22: endereço inexistente mostra "Tela não encontrada"')
+    q.evaluate("location.hash = '/inicio'"); q.wait_for_timeout(300)
+    q.click('text=Sair'); q.fill('#login', '0300'); q.fill('#senha', '1234'); q.click('text=Entrar'); q.wait_for_selector('h1')
+    q.evaluate("location.hash = '/custos'"); q.wait_for_timeout(300)
+    checa(q.locator('main h1').first.inner_text() == 'Sem acesso' and q.locator('text=Nada aqui foi contratado').count() == 0, 'A22: gestor 0300 em #/custos vê "Sem acesso"')
+    q.evaluate("location.hash = '/inicio'"); q.wait_for_timeout(300)
     q.click('text=Sair'); q.fill('#login', '0102'); q.fill('#senha', '1111'); q.click('text=Entrar'); q.wait_for_selector('h1')
     checa(q.locator('text=Módulos do condomínio').count() == 0, 'zelador não vê Módulos do condomínio')
     checa(q.locator('button[title="Vistorias, Kanban e cotações"]').count() == 0, 'zelador não vê módulos de nível supervisor')
+    checa(q.locator('text=Supabase').count() == 0, 'zelador não vê a faixa técnica do Supabase')
+    for rota, nome in [('/custos', '#/custos'), ('/modulo/financ', '#/modulo/financ'), ('/modulos', '#/modulos'), ('/modulo/dash', '#/modulo/dash')]:
+        q.evaluate(f"location.hash = '{rota}'"); q.wait_for_timeout(300)
+        checa(q.locator('main h1').first.inner_text() == 'Sem acesso', f'A22: zelador 0102 em {nome} vê "Sem acesso"')
+    checa(q.locator('text=Receitas, despesas').count() == 0 and q.locator('text=Nada aqui foi contratado').count() == 0, 'A22: zelador não vê ficha do Financeiro nem análise de custos')
+    q.screenshot(path='/tmp/n5_sem_acesso.png')
+    q.locator('main button:has-text("Início")').click(); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'botão Início da tela "Sem acesso" volta ao Início')
     q.set_viewport_size({'width': 390, 'height': 844}); q.wait_for_timeout(300); q.screenshot(path='/tmp/n4_celular.png', full_page=True)
     checa(not erros, f'sem erros de JavaScript {erros[:2]}')
     b.close()

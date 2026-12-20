@@ -9,6 +9,8 @@ export function Login({ onEntrar }: { onEntrar: (s: Sessao) => void }) {
   const [login, setLogin] = useState(''); const [senha, setSenha] = useState('');
   const [erro, setErro] = useState(''); const [ocupado, setOcupado] = useState(false);
   const demo = repo.modo === 'demonstracao';
+  // Lista de usuários de teste (com PIN) só em desenvolvimento ou com ?demo=1 no endereço (A22). Nunca no modo Supabase.
+  const mostrarUsuariosTeste = demo && (import.meta.env.DEV || new URLSearchParams(location.search).get('demo') === '1');
   async function entrar(e: React.FormEvent) {
     e.preventDefault(); setErro(''); setOcupado(true);
     try { onEntrar(await repo.entrar(login, senha)); } catch (x) { setErro((x as Error).message); } finally { setOcupado(false); }
@@ -34,7 +36,7 @@ export function Login({ onEntrar }: { onEntrar: (s: Sessao) => void }) {
           className="w-full h-12 rounded-xl bg-white/10 border border-white/20 px-3 text-[16px] outline-none focus:border-ciano" />
         {erro && <p role="alert" className="mt-3 text-[13.5px] text-red-300 font-semibold">{erro}</p>}
         <button disabled={ocupado} className="mt-5 w-full h-12 rounded-xl bg-primaria font-bold text-[16px] disabled:opacity-60 transition hover:brightness-110">{ocupado ? 'Entrando…' : 'Entrar'}</button>
-        {demo && (
+        {mostrarUsuariosTeste && (
           <details className="mt-5 text-[12.5px] text-white/70">
             <summary className="cursor-pointer">Modo demonstração: usuários de teste</summary>
             <ul className="mt-2 space-y-0.5">{USUARIOS_DEMO.map(u => <li key={u.matricula}>{u.nome}: matrícula {u.matricula}, PIN {u.pin}</li>)}</ul>

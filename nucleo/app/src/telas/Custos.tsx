@@ -10,8 +10,16 @@ export function Custos() {
   const { sessao } = useApp();
   const [st, setSt] = useState<Record<string, AnaliseCusto> | null>(null);
   const [rasc, setRasc] = useState<Record<string, { status: AnaliseCusto['status']; obs: string }>>({});
-  useEffect(() => { repo.custos().then(setSt).catch(e => aviso(e.message, 'erro')); }, []);
+  const [erro, setErro] = useState('');
+  const carregar = () => { setErro(''); setSt(null); repo.custos().then(setSt).catch(e => { setErro((e as Error).message); aviso((e as Error).message, 'erro'); }); };
+  useEffect(carregar, []);
   const admin = sessao!.perfil === 'ADMIN';
+  if (erro) return (
+    <div role="alert" className="max-w-[560px] mx-auto mt-10 bg-white border border-borda rounded-[18px] p-6 text-center">
+      <h1 className="text-[20px] font-extrabold">Não foi possível carregar os custos</h1>
+      <p className="mt-2 text-[14px] text-[#34506F]">{erro}</p>
+      <button onClick={carregar} className="mt-4 h-11 px-5 rounded-xl bg-primaria text-white font-bold">Tentar de novo</button>
+    </div>);
   if (!st) return <p className="mt-10 text-center text-mudo">Carregando…</p>;
   const sit = (k: string) => st[k]?.status ?? 'NAO';
   async function salvar(k: string) {

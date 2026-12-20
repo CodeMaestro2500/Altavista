@@ -32,9 +32,8 @@ export function repositorioSupabase(url: string, chave: string): Repositorio {
       return { perfil: c?.perfil_modulos ?? 'padrao', ligados: [...new Set([...(ms ?? []).filter(x => x.ligado).map(x => x.modulo), ...FIXOS])] };
     },
     async salvarModulos(cfg) {
-      const { error: e0 } = await sb.from('condominios').update({ perfil_modulos: cfg.perfil || 'personalizado' }).eq('id', cid()); falha(e0);
-      const { error: e1 } = await sb.from('modulos_condominio').delete().eq('condominio_id', cid()); falha(e1);
-      const { error } = await sb.from('modulos_condominio').insert([...new Set([...cfg.ligados, ...FIXOS])].map(modulo => ({ condominio_id: cid(), modulo, ligado: true }))); falha(error);
+      // Uma chamada só, numa transação no banco (migração 0002): se algo falhar, nenhum módulo é desligado.
+      const { error } = await sb.rpc('salvar_modulos', { c: cid(), p_perfil: cfg.perfil || 'personalizado', p_ligados: [...new Set([...cfg.ligados, ...FIXOS])] }); falha(error);
     },
     async preferencias() {
       const { data, error } = await sb.from('preferencias_inicio').select('ordem, ocultos, favoritos, grupos').eq('condominio_id', cid()).eq('user_id', atual!.userId).maybeSingle();
@@ -48,9 +47,9 @@ export function repositorioSupabase(url: string, chave: string): Repositorio {
       return Object.fromEntries((data ?? []).map(r => [r.item, { status: r.status, obs: r.obs ?? '', por: r.por ?? '', em: new Date(r.em).toLocaleString('pt-BR') } as AnaliseCusto]));
     },
     async salvarCusto(k, status, obs) {
-      const linha = { condominio_id: cid(), item: k, status, obs, por: atual!.nome, em: new Date().toISOString() };
-      const { error } = await sb.from('custos_analise').upsert(linha); falha(error);
-      return { status, obs, por: atual!.nome, em: new Date().toLocaleString('pt-BR') };
+      // "por" e "em" são preenchidos pelo banco com quem está logado (migração 0002)
+      const { data, error } = await sb.from('custos_analise').upsert({ condominio_id: cid(), item: k, status, obs }).select('por, em').single(); falha(error);
+      return { status, obs, por: data?.por ?? atual!.nome, em: new Date(data?.em ?? Date.now()).toLocaleString('pt-BR') };
     },
   };
 }
