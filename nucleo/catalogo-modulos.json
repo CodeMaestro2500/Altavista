@@ -69,7 +69,6 @@
         "insp",
         "rel",
         "portaria",
-        "encom",
         "morad",
         "unid",
         "blocos",
@@ -110,7 +109,6 @@
         "resvagas",
         "veiculos",
         "bicic",
-        "acesso",
         "prestad",
         "mudancas",
         "rondas",
@@ -597,53 +595,19 @@
     {
       "id": "portaria",
       "grupo": "Portaria e acesso",
-      "nome": "Portaria",
-      "descricao": "Visitantes, prestadores e livro da portaria",
-      "nivel": "SUPERVISOR",
-      "situacao": "breve",
-      "fixo": false,
-      "custo": [],
-      "icone": "door",
-      "cor": "ciano",
-      "atual": {
-        "tela": "",
-        "icone": "ace"
-      }
-    },
-    {
-      "id": "acesso",
-      "grupo": "Portaria e acesso",
-      "nome": "Controle de acesso",
-      "descricao": "Tags, facial, QR e liberações",
-      "nivel": "SUPERVISOR",
-      "situacao": "breve",
-      "fixo": false,
-      "custo": [
-        "hardware"
-      ],
-      "icone": "qr",
-      "cor": "roxo",
-      "atual": {
-        "tela": "",
-        "icone": "ace"
-      }
-    },
-    {
-      "id": "encom",
-      "grupo": "Portaria e acesso",
-      "nome": "Encomendas",
-      "descricao": "Recebimento e retirada com aviso",
-      "nivel": "SUPERVISOR",
-      "situacao": "breve",
+      "nome": "Portaria e controle de acesso",
+      "descricao": "Correspondências com aviso e QR, retirada, prazos, câmeras e passagem de turno",
+      "nivel": "COLABORADOR",
+      "situacao": "atual",
       "fixo": false,
       "custo": [
         "whatsapp"
       ],
-      "icone": "box",
-      "cor": "laranja",
+      "icone": "door",
+      "cor": "ciano",
       "atual": {
-        "tela": "",
-        "icone": "box"
+        "tela": "por.cons",
+        "icone": "ace"
       }
     },
     {
@@ -715,16 +679,16 @@
     {
       "id": "morad",
       "grupo": "Moradores",
-      "nome": "Moradores",
-      "descricao": "Cadastro de moradores e dependentes",
-      "nivel": "SUPERVISOR",
-      "situacao": "breve",
+      "nome": "Moradores e unidades",
+      "descricao": "Blocos, unidades, moradores, autorizados, veículos e consentimento",
+      "nivel": "COLABORADOR",
+      "situacao": "atual",
       "fixo": false,
       "custo": [],
       "icone": "users",
       "cor": "rosa",
       "atual": {
-        "tela": "",
+        "tela": "por.morad",
         "icone": "users"
       }
     },

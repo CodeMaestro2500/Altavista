@@ -1,0 +1,49 @@
+# Ponte da portaria ALTAVISTA - copie para config.yaml e preencha.
+# URL do Apps Script publicado (termina em /exec) e a chave da portaria (tela Configuracao da portaria).
+apps_script_url: "https://script.google.com/macros/s/COLE_AQUI/exec"
+portaria_chave: "COLE_A_CHAVE_AQUI"
+
+porta: 8790            # a ponte so escuta em 127.0.0.1 (este computador)
+
+origens_permitidas:    # paginas que podem falar com a ponte
+  - "https://*.googleusercontent.com"
+  - "https://script.google.com"
+  - "https://codemaestro2500.github.io"
+
+limiares:
+  placa_confianca: 0.55      # 0..1  (suba se aparecerem placas erradas)
+  placa_confirmacoes: 2      # mesma placa lida N vezes em 4 s para valer
+  face_deteccao: 0.85
+  face_reconhecimento: 0.40  # similaridade minima (0.36 a 0.50). Suba se confundir pessoas
+  face_tamanho_min_px: 60    # rosto menor que isso (longe) e ignorado
+  dedupe_segundos: 120
+
+tesseract_cmd: "C:/Program Files/Tesseract-OCR/tesseract.exe"   # vazio = usar o do PATH
+sync_minutos: 5
+ping_segundos: 60
+
+# tipo: placa | face | livre (so mostra)
+# fonte: RTSP do DVR Intelbras ou numero da webcam USB (0, 1, ...)
+# roi (opcional): pedaco da imagem para analisar [x, y, largura, altura] em fracao 0..1
+cameras:
+  - id: cam1
+    nome: "Garagem entrada"
+    tipo: placa
+    fonte: "rtsp://admin:SENHA@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1"
+    roi: [0.2, 0.4, 0.6, 0.6]
+    fps_analise: 2
+  - id: cam2
+    nome: "Garagem saida"
+    tipo: placa
+    fonte: "rtsp://admin:SENHA@192.168.1.108:554/cam/realmonitor?channel=2&subtype=1"
+    fps_analise: 2
+  - id: cam3
+    nome: "Hall social"
+    tipo: face
+    fonte: "rtsp://admin:SENHA@192.168.1.108:554/cam/realmonitor?channel=3&subtype=1"
+    fps_analise: 3
+  - id: cam4
+    nome: "Porta da portaria"
+    tipo: face
+    fonte: 0
+    fps_analise: 3

@@ -1,0 +1,8 @@
+config.yaml
+dados/
+logs/
+modelos/*.onnx
+modelos/sha256.json
+.venv/
+__pycache__/
+teste/
