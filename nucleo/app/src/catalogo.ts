@@ -16,7 +16,7 @@ export interface Grupo { nome: string; cor: string; largo: boolean }
 
 /** situacao: 'pronto' = já funciona no núcleo novo · 'atual' = funciona no sistema atual (Apps Script), migração pendente · 'breve' = a construir */
 export type Situacao = 'pronto' | 'atual' | 'breve';
-export interface Modulo { id: string; grupo: string; titulo: string; descricao: string; icone: string; cor: Cor; situacao: Situacao; minimo: Perfil; fixo?: boolean; custo: string[] }
+export interface Modulo { id: string; grupo: string; titulo: string; descricao: string; icone: string; cor: Cor; situacao: Situacao; minimo: Perfil; fixo?: boolean; custo: string[]; telaAtual: string }
 
 /** Formato do arquivo nucleo/catalogo-modulos.json (fonte única; ver docs/contrato-de-modulo.md). */
 interface ModuloJson { id: string; grupo: string; nome: string; descricao: string; nivel: Perfil; situacao: Situacao; fixo: boolean; custo: string[]; icone: string; cor: Cor; atual: { tela: string; icone: string } }
@@ -26,7 +26,7 @@ const CAT = catalogoJson as unknown as { versao: string; grupos: Grupo[]; perfis
 export const VERSAO_CATALOGO = CAT.versao;
 export const GRUPOS: Grupo[] = CAT.grupos;
 export const MODULOS: Modulo[] = CAT.modulos.map(x => ({
-  id: x.id, grupo: x.grupo, titulo: x.nome, descricao: x.descricao, icone: x.icone, cor: x.cor, situacao: x.situacao, minimo: x.nivel, fixo: x.fixo, custo: x.custo,
+  id: x.id, grupo: x.grupo, titulo: x.nome, descricao: x.descricao, icone: x.icone, cor: x.cor, situacao: x.situacao, minimo: x.nivel, fixo: x.fixo, custo: x.custo, telaAtual: x.atual?.tela ?? '',
 }));
 
 export const FIXOS = MODULOS.filter(x => x.fixo).map(x => x.id);

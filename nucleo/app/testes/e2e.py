@@ -1,5 +1,5 @@
 """Teste de ponta a ponta do núcleo novo (modo demonstração). Rodar: npx vite build && npx vite preview --port 4173 & python3 testes/e2e.py
-Inclui os critérios de aceite do A22 (guarda de rota e login sem PINs no build de produção)."""
+Inclui os critérios de aceite do A22 (guarda de rota e login sem PINs no build de produção) e do A53 (faixas, pilha do Voltar, F5, celular 390x844)."""
 from playwright.sync_api import sync_playwright
 URL = 'http://localhost:4173/'
 falhas, erros = [], []
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     q.fill('#login', '0001'); q.fill('#senha', '9999'); q.click('text=Entrar'); q.wait_for_timeout(400)
     checa(q.locator('[role=alert]').count() == 1, 'PIN errado mostra aviso')
     q.fill('#senha', '2580'); q.click('text=Entrar'); q.wait_for_selector('h1')
-    checa('Unique Pinheiros' in q.locator('h1').first.inner_text(), 'entra e mostra o condomínio')
+    checa('Unique Pinheiros' in q.locator('#faixa-cond').inner_text(), 'entra e mostra o condomínio (faixa do condomínio)')
     checa(q.locator('text=Modo demonstração').count() >= 1, 'aviso de modo demonstração (banco não contratado)')
     q.wait_for_selector('main h2'); h2 = q.locator('main h2').all_inner_texts(); checa(h2[0].startswith('★'), f'favoritos primeiro: {h2[:3]}')
     q.screenshot(path='/tmp/n1_inicio.png', full_page=True)
@@ -41,9 +41,9 @@ with sync_playwright() as p:
     checa(nomes_depois[1] == nomes_antes[3], f'arrastar divisão muda a ordem: {nomes_antes[:4]} -> {nomes_depois[:4]}')
     q.click('text=Concluir'); q.wait_for_timeout(300)
     q.click('button:has-text("Módulos do condomínio")'); q.wait_for_selector('text=Começar pelo perfil')
-    q.click('button:has-text("Alto padrão")'); q.click('text=Salvar alterações'); q.wait_for_selector('h1:has-text("Unique")')
+    q.click('button:has-text("Alto padrão")'); q.click('text=Salvar alterações'); q.wait_for_selector('#precisa')
     checa(q.locator('text=$ tem custo').count() >= 3, 'selo de custo aparece nos módulos que dependem de serviço pago')
-    q.locator('button[title="Pergunte por texto ou voz"]').click(); q.wait_for_selector('text=Tem custo para funcionar')
+    q.click('#proximos summary'); q.locator('button[title="Pergunte por texto ou voz"]').click(); q.wait_for_selector('text=Tem custo para funcionar')
     checa(True, 'módulo com custo explica o custo e não contrata nada')
     q.click('text=Ver Custos e contratações'); q.wait_for_selector('text=Nada aqui foi contratado')
     checa(q.locator('article').count() == 8, '8 itens de custo')
@@ -51,8 +51,8 @@ with sync_playwright() as p:
     q.locator('article:has-text("Inteligência artificial") >> text=Salvar').click(); q.wait_for_timeout(400)
     checa('Em análise' in q.locator('article:has-text("Inteligência artificial")').inner_text(), 'análise de custo salva')
     q.screenshot(path='/tmp/n3_custos.png', full_page=True)
-    q.click('text=Voltar'); q.wait_for_timeout(300); checa('/modulo/' in q.url, 'Voltar retorna à tela anterior')
-    q.click('header >> text=Início'); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'Início volta para a tela de botões')
+    q.click('#faixa-cond [aria-label=Voltar]'); q.wait_for_timeout(300); checa('/modulo/' in q.url, 'Voltar retorna à tela anterior')
+    q.click('#faixa-cond [aria-label="Início"]'); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'Início volta para a tela de botões')
     desl = 'laudos'
     q.evaluate("(() => { const e = JSON.parse(localStorage.getItem('altavista.demo.v1')); e.modulos.ligados = e.modulos.ligados.filter(x => x !== 'laudos'); localStorage.setItem('altavista.demo.v1', JSON.stringify(e)); })()")
     q.reload(); q.wait_for_selector('main h2')
@@ -76,6 +76,75 @@ with sync_playwright() as p:
     q.screenshot(path='/tmp/n5_sem_acesso.png')
     q.locator('main button:has-text("Início")').click(); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'botão Início da tela "Sem acesso" volta ao Início')
     q.set_viewport_size({'width': 390, 'height': 844}); q.wait_for_timeout(300); q.screenshot(path='/tmp/n4_celular.png', full_page=True)
+    # ---------- A53 + padrão de faixas (A41/A42/A45) ----------
+    def entra(pg, mat, pin):
+        pg.goto(URL + '#/inicio'); pg.wait_for_selector('#login, #faixa-cond')
+        if pg.locator('#faixa-cond').count():
+            pg.locator('header [aria-haspopup=menu]').click(); pg.locator('[role=menu] >> text=Sair').click(); pg.wait_for_selector('#login')
+        pg.fill('#login', mat); pg.fill('#senha', pin); pg.click('text=Entrar'); pg.wait_for_selector('#faixa-cond'); pg.wait_for_timeout(250)
+    def pequenos(pg):
+        return pg.evaluate("""() => [...document.querySelectorAll('button, a[href], select, input, textarea, summary, [role=switch]')].filter(e => {
+            const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden') return false;
+            return r.height < 43.5 || r.width < 43.5; }).map(e => (e.getAttribute('aria-label') || e.innerText || e.tagName).slice(0, 30))""")
+    q.set_viewport_size({'width': 1440, 'height': 900})
+    entra(q, '0001', '2580')
+    hb = q.locator('header button:visible'); nomes = [x.get_attribute('aria-label') for x in hb.all()]
+    checa(len(nomes) == 3 and q.locator('header [aria-label=Voltar], header [aria-label="Início"]').count() == 0, f'faixa azul só com marca, usuário e Sair: {nomes}')
+    checa(q.locator('#faixa-cond [aria-label=Voltar]').count() == 0, 'no Início a faixa do condomínio não tem Voltar')
+    checa(q.locator('main > div > *').first.get_attribute('id') in ('precisa',) or q.locator('main #precisa').count() == 1, '"Precisa de você" no topo do Início')
+    checa('1 custo em análise' in q.locator('#precisa').inner_text(), f'admin vê o custo em análise em "Precisa de você": {q.locator("#precisa").inner_text()!r}')
+    checa(q.locator('[aria-label="1 esperando você"]').count() >= 1, 'selo numérico no botão Custos')
+    q.locator('#precisa button').first.click(); q.wait_for_timeout(300); checa(q.url.endswith('#/custos'), 'tocar na pendência abre Custos')
+    q.evaluate("location.hash = '/inicio'"); q.wait_for_timeout(300)
+    checa(q.locator('#proximos').count() == 1 and q.locator('#proximos').get_attribute('open') is None, 'admin vê "Próximos módulos" recolhido')
+    checa(q.locator('main section button[aria-roledescription=sortable]:has-text("em breve")').count() == 0, 'sem botões "em breve" nas divisões')
+    checa(q.locator('main span:text-is("ativo")').count() == 0, 'sem selo "ativo"')
+    # pilha própria e Voltar do navegador (Android)
+    q.locator('button[title^="Indicadores por módulo"]').first.click(); q.wait_for_timeout(250)
+    q.evaluate("location.hash = '/custos'"); q.wait_for_timeout(250)
+    q.go_back(); q.wait_for_timeout(300); checa(q.url.endswith('#/modulo/dash'), f'Voltar do navegador volta uma tela: {q.url[-20:]}')
+    q.click('#faixa-cond [aria-label=Voltar]'); q.wait_for_timeout(300); checa(q.url.endswith('#/inicio'), 'Voltar do app volta para o Início')
+    q.evaluate("location.hash = '/modulo/cotacoes'"); q.wait_for_timeout(250); q.reload(); q.wait_for_selector('#faixa-cond'); q.wait_for_timeout(250)
+    checa(q.url.endswith('#/modulo/cotacoes') and 'Cotações' in q.locator('#faixa-cond').inner_text(), 'F5 em Cotações continua em Cotações')
+    b2 = q.locator('#faixa-cond [aria-label=Voltar]').bounding_box(); b3 = q.locator('#faixa-cond [aria-label="Início"]').bounding_box()
+    checa(b2['width'] >= 44 and b2['height'] >= 44 and b3['width'] >= 44 and b3['height'] >= 44, 'Voltar e Início com 44x44 na faixa do condomínio')
+    q.evaluate('sessionStorage.clear()'); q.goto('about:blank'); q.goto(URL + '#/custos'); q.wait_for_selector('#faixa-cond'); q.wait_for_timeout(250)
+    q.click('#faixa-cond [aria-label=Voltar]'); q.wait_for_timeout(300)
+    checa(q.url.endswith('#/inicio'), 'aberto por link, Voltar leva ao Início (não sai do app)')
+    # confirmar ao desligar todos os opcionais
+    q.evaluate("location.hash = '/modulos'"); q.wait_for_selector('text=Começar pelo perfil')
+    while q.locator('[role=switch][aria-checked=true]:not([disabled])').count():
+        q.locator('[role=switch][aria-checked=true]:not([disabled])').first.click()
+    q.click('text=Salvar alterações'); q.wait_for_timeout(200)
+    checa(q.locator('[role=alertdialog]').count() == 1, 'desligar todos os módulos opcionais pede confirmação')
+    q.click('text=Não, manter'); checa(q.locator('[role=alertdialog]').count() == 0 and '#/modulos' in q.url, '"Não, manter" não salva')
+    q.click('text=Cancelar'); q.wait_for_timeout(300)
+    # zelador
+    entra(q, '0102', '1111'); txt = q.locator('body').inner_text()
+    checa('Personalizar' not in txt, 'zelador com menos de 4 botões não vê Personalizar')
+    checa('Versão de demonstração' in txt and 'Modo demonstração' not in txt, 'não-admin vê só "Versão de demonstração"')
+    checa(q.locator('#proximos').count() == 0 and 'em breve' not in txt, 'zelador não vê "em breve"')
+    vistos = txt
+    for r in ['/modulo/limpeza', '/modulo/assist', '/custos']:
+        q.evaluate(f"location.hash = '{r}'"); q.wait_for_timeout(250); vistos += q.locator('body').inner_text()
+    checa(not any(w in vistos for w in ['Supabase', 'Apps Script', 'relatório']), 'zelador nunca vê "Supabase", "Apps Script" ou "relatório"')
+    q.evaluate("location.hash = '/modulo/limpeza'"); q.wait_for_timeout(250)
+    checa('sistema de sempre' in q.locator('main').inner_text(), 'módulo não migrado explica em frase simples onde abre')
+    entra(q, '0300', '1234')
+    checa(q.locator('#proximos').count() == 0 and 'em breve' not in q.locator('main').inner_text(), 'gestor não vê "em breve"')
+    # celular 390x844
+    for mat, pin, rotas in [('0001', '2580', ['/inicio', '/modulo/ocorr', '/custos', '/modulos']), ('0102', '1111', ['/inicio', '/modulo/limpeza'])]:
+        c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, reduced_motion='reduce'); m = c.new_page(); m.on('pageerror', lambda e: erros.append(str(e)))
+        m.route('**/fonts.googleapis.com/**', lambda r: r.abort()); entra(m, mat, pin)
+        for r in rotas:
+            m.evaluate(f"location.hash = '{r}'"); m.wait_for_timeout(350)
+            sw = m.evaluate('document.documentElement.scrollWidth'); pq = pequenos(m)
+            checa(sw <= 390, f'celular {mat} {r}: sem rolagem lateral (scrollWidth={sw})')
+            checa(not pq, f'celular {mat} {r}: alvos com 44px ou mais {pq[:6]}')
+            if r != '/inicio': checa(m.locator('#faixa-cond [aria-label=Voltar]').is_visible() and m.locator('#faixa-cond [aria-label="Início"]').is_visible(), f'celular {mat} {r}: Voltar e Início visíveis')
+            m.screenshot(path=f"/tmp/n6_cel_{mat}_{r.strip('/').replace('/', '_')}.png", full_page=True)
+        m.locator('header [aria-haspopup=menu]').click(); checa(m.locator('[role=menu] >> text=Sair').is_visible(), f'celular {mat}: Sair alcançável pelo menu do usuário')
+        c.close()
     checa(not erros, f'sem erros de JavaScript {erros[:2]}')
     b.close()
 print(f"\n{'TUDO OK' if not falhas else str(len(falhas)) + ' falha(s)'}"); raise SystemExit(1 if falhas else 0)

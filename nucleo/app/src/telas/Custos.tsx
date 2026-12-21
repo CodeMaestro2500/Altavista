@@ -48,7 +48,7 @@ export function Custos() {
               <div className="flex gap-2 items-start flex-wrap">
                 <select aria-label={`Situação de ${c.item}`} value={r.status} onChange={e => setRasc({ ...rasc, [c.k]: { ...r, status: e.target.value as AnaliseCusto['status'] } })} className="h-10 rounded-[10px] border border-borda px-2 bg-white">{SITUACAO_CUSTO.map(x => <option key={x.k} value={x.k}>{x.nome}</option>)}</select>
                 <textarea aria-label={`Análise de ${c.item}`} value={r.obs} onChange={e => setRasc({ ...rasc, [c.k]: { ...r, obs: e.target.value } })} rows={2} placeholder="Sua análise (ex.: avaliar em março)" className="flex-1 min-w-[200px] rounded-[10px] border border-borda p-2" />
-                <button onClick={() => salvar(c.k)} className="h-10 px-4 rounded-[10px] bg-primaria text-white font-bold">Salvar</button>
+                <button onClick={() => salvar(c.k)} className="h-11 px-4 rounded-[10px] bg-primaria text-white font-bold">Salvar</button>
               </div>) : (st[c.k]?.obs && <p className="text-[13px] text-mudo">{st[c.k].obs}</p>)}
             {st[c.k]?.por && <p className="text-[12px] text-mudo mt-1.5">Atualizado por {st[c.k].por} em {st[c.k].em}</p>}
           </article>); })}

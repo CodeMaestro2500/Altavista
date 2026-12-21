@@ -27,3 +27,8 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* A43/A53: no toque, campos e listas com pelo menos 44px de altura */
+@media (pointer: coarse), (max-width: 768px) {
+  select, input:not([type=checkbox]):not([type=radio]), textarea { min-height: 44px; }
+}
