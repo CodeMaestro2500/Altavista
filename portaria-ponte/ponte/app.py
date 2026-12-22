@@ -1,7 +1,6 @@
 """Ponte da portaria ALTAVISTA: cameras -> OCR placa / rosto -> Apps Script -> tela (SSE)."""
 import argparse
 import base64
-import collections
 import datetime
 import hashlib
 import hmac
@@ -18,6 +17,7 @@ from . import VERSAO
 from .chave import ErroCofre, obter_chave
 from .config import carregar, mascarar
 from .dedupe import Dedupe, LimiteTaxa
+from .fila import FilaOffline
 from .rosto import MODELO_DET, MODELO_REC, RE_MORADOR, CofreRostos, conferir_modelos
 from .servidor import Difusor, criar_servidor
 
@@ -61,7 +61,9 @@ class Ponte:
         self.tokens_usados = self._ler_tokens()
         self.lock_rosto = threading.Lock()
         self.fila = queue.Queue(maxsize=500)
-        self.pendentes_offline = collections.deque(maxlen=500)
+        # B39: em disco so quando a pasta de dados e absoluta (carregar() garante); nos testes, memoria
+        pd = cfg.get("pasta_dados") or ""
+        self.pendentes_offline = FilaOffline(os.path.join(pd, "fila_offline.json") if os.path.isabs(pd) else None)
         self.sync_dados, self.sync_em, self.servidor_ok = None, None, None
 
     # ---------- estado ----------
@@ -70,7 +72,8 @@ class Ponte:
                 "cams": [{"id": c.id, "nome": c.nome, "tipo": c.tipo, "ok": bool(c.ok)} for c in self.cameras.values()],
                 "servidor": self.servidor_ok, "sync": self.sync_em,
                 "rostos": len(self.cofre.ids()) if self.cofre else 0,
-                "reconhecimento_facial": self.motor is not None, "modelos": self.modelos}
+                "reconhecimento_facial": self.motor is not None, "modelos": self.modelos,
+                "fila_offline": len(self.pendentes_offline)}
 
     # ---------- token de rosto de uso unico (B3) ----------
     @staticmethod
@@ -229,14 +232,11 @@ class Ponte:
         return dados
 
     def reenviar_offline(self):
-        n = len(self.pendentes_offline)
-        for _ in range(n):
-            item = self.pendentes_offline.popleft()
-            try:
-                self.cliente.evento(*item)
-            except Exception:
-                self.pendentes_offline.appendleft(item)
-                break
+        """B39: reenvia na ordem, com o `em` ORIGINAL (o servidor grava essa hora)."""
+        n = self.pendentes_offline.reenviar(lambda it: self.cliente.evento(*it))
+        if n:
+            self.servidor_ok = True
+        return n
 
     # ---------- lacos ----------
     def _laco_envio(self):
@@ -351,14 +351,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.gerar_chave:  # na instalacao o config.yaml ainda nao foi preenchido
         try:
-            pasta = carregar(a.config)["pasta_dados"]
+            pasta = carregar(a.config, teste=bool(a.teste))["pasta_dados"]
         except (OSError, ValueError):
             pasta = os.path.join(os.path.dirname(os.path.abspath(a.config)), "dados")
         logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
         obter_chave(pasta)
         print("Chave dos rostos pronta.")
         return
-    cfg = carregar(a.config)
+    cfg = carregar(a.config, teste=bool(a.teste))
     configurar_log(cfg["pasta_logs"])
     os.makedirs(cfg["pasta_dados"], exist_ok=True)
     from .cameras import Camera

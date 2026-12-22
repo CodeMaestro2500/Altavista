@@ -16,11 +16,19 @@ from .config import mascarar_url
 log = logging.getLogger("ponte.http")
 
 
-def origem_permitida(origem, permitidas):
-    """B1: so a origem EXATA (esquema+host+porta) da lista. Sem curinga."""
+RE_ORIGEM_LOCAL = re.compile(r"^http://(localhost|127\.0\.0\.1):\d{1,5}$")
+
+
+def origem_permitida(origem, permitidas, teste=False):
+    """B1: so a origem EXATA (esquema+host+porta) da lista. Sem curinga.
+    So no modo --teste (teste=True): tambem http://localhost:<porta> e http://127.0.0.1:<porta>."""
     if not origem:
         return False
     o = str(origem).strip().lower().rstrip("/")
+    if teste is True and RE_ORIGEM_LOCAL.match(o):
+        return True
+    if not o.startswith("https://"):  # fora do teste, so https (mesmo se alguem listar http:// na mao)
+        return False
     return any(o == str(p).strip().lower().rstrip("/") for p in permitidas if "*" not in str(p))
 
 
@@ -80,13 +88,17 @@ LIMITE_CORPO = 8 * 1024 * 1024
 ERROS = {401: "segredo", 421: "host", 429: "muitas tentativas"}
 
 
-def criar_servidor(app, porta, origens, host="127.0.0.1", segredo=None):
+def criar_servidor(app, porta, origens, host="127.0.0.1", segredo=None, teste=None):
     if host != "127.0.0.1":
         raise ValueError("a ponte so escuta em 127.0.0.1")
     if any("*" in str(o) for o in origens):
         raise ValueError("origens_permitidas: curinga '*' nao e aceito (use a origem exata)")
     if segredo is None:
         segredo = (getattr(app, "cfg", None) or {}).get("ponte_segredo", "")
+    if teste is None:  # so main(--teste) liga; o config.yaml nao consegue (carregar() descarta a chave)
+        teste = (getattr(app, "cfg", None) or {}).get("modo_teste") is True
+    if teste:
+        log.warning("MODO TESTE: aceitando origem http://localhost:<porta> e http://127.0.0.1:<porta>. Nao use na portaria.")
     guarda = Guarda(segredo)
 
     class H(BaseHTTPRequestHandler):
@@ -99,7 +111,7 @@ def criar_servidor(app, porta, origens, host="127.0.0.1", segredo=None):
 
         def _origem(self):
             o = self.headers.get("Origin")
-            return o, (o is not None and origem_permitida(o, origens))
+            return o, (o is not None and origem_permitida(o, origens, teste))
 
         def _cors(self):
             o, ok = self._origem()

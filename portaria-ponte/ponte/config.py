@@ -22,10 +22,12 @@ PADRAO = {
 }
 TIPOS = ("placa", "face", "livre")
 RE_ORIGEM = re.compile(r"^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$")
+RE_ORIGEM_TESTE = re.compile(r"^http://(localhost|127\.0\.0\.1):\d{1,5}$")
 RE_SEGREDO = re.compile(r"^[A-Za-z0-9_-]{24,128}$")
 
 
-def carregar(caminho):
+def carregar(caminho, teste=False):
+    """`teste=True` so vem do argumento --teste da linha de comando (nunca do arquivo)."""
     with open(caminho, "r", encoding="utf-8") as f:
         txt = f.read()
     if caminho.lower().endswith((".yaml", ".yml")):
@@ -33,6 +35,7 @@ def carregar(caminho):
         dados = yaml.safe_load(txt) or {}
     else:
         dados = json.loads(txt)
+    dados.pop("modo_teste", None)  # o arquivo nao liga o modo teste
     cfg = json.loads(json.dumps(PADRAO))
     lim = dict(cfg["limiares"], **(dados.get("limiares") or {}))
     cfg.update(dados)
@@ -41,10 +44,10 @@ def carregar(caminho):
     for k in ("pasta_modelos", "pasta_dados", "pasta_logs"):
         if not os.path.isabs(cfg[k]):
             cfg[k] = os.path.join(base, cfg[k])
-    return validar(cfg)
+    return validar(cfg, teste=teste)
 
 
-def validar(cfg):
+def validar(cfg, teste=False):
     erros = []
     if cfg.get("host", "127.0.0.1") != "127.0.0.1":
         erros.append("host: a ponte so escuta em 127.0.0.1")
@@ -58,7 +61,7 @@ def validar(cfg):
     orig = [str(o).strip().lower().rstrip("/") for o in orig]
     cfg["origens_permitidas"] = orig
     for o in orig:
-        if not RE_ORIGEM.match(str(o)):
+        if not RE_ORIGEM.match(str(o)) and not (teste is True and RE_ORIGEM_TESTE.match(str(o))):
             erros.append("origens_permitidas: %r invalida (use a origem exata https://host, sem '*' e sem caminho)" % o)
     seg = str(cfg.get("ponte_segredo") or "")
     if seg.upper().startswith("COLE"):
@@ -82,6 +85,7 @@ def validar(cfg):
             erros.append("camera %s: falta 'fonte' (RTSP ou numero da webcam)" % c.get("id"))
         if c["roi"] is not None and (len(c["roi"]) != 4 or not all(0 <= v <= 1 for v in c["roi"])):
             erros.append("camera %s: roi = [x, y, largura, altura] em fracao 0..1" % c.get("id"))
+    cfg["modo_teste"] = teste is True
     if erros:
         raise ValueError("config: " + "; ".join(erros))
     return cfg

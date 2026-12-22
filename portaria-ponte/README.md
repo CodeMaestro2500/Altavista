@@ -65,7 +65,9 @@ Tipos de câmera: `placa` (2 câmeras na garagem), `face` (2 câmeras no hall/po
 Registro de tudo: pasta `logs\ponte.log` (guarda os 5 últimos arquivos de 1 MB). Senhas de câmera não aparecem no log.
 
 Conferir instalação: `python -m ponte --config config.yaml --verificar`
-Testar sem câmeras (fotos/vídeos numa pasta `teste`): `testar_com_pasta.bat`
+Testar sem câmeras (fotos/vídeos numa pasta `teste`): `testar_com_pasta.bat`. Só nesse modo (`--teste`) a ponte aceita também páginas em `http://localhost:<porta>` ou `http://127.0.0.1:<porta>`; na portaria, nunca.
+
+Sem internet, os eventos ficam em `dados/fila_offline.json` (até 500, sem foto de rosto) e são reenviados com a hora original quando o servidor volta, mesmo depois de reiniciar o PC. O que passa de 24 h é descartado com log.
 
 ## 6. Para o técnico
 - Escuta só em `127.0.0.1:8790`: `GET /saude`, `GET /cam/<id>.mjpg`, `GET /eventos` (SSE), `POST /rosto`, `DELETE /rosto/MR-NNNN`. CORS só para a origem exata do `config.yaml`, com `Access-Control-Allow-Private-Network: true`.
