@@ -698,13 +698,13 @@
       "nome": "Unidades",
       "descricao": "Apartamentos, vagas e proprietários",
       "nivel": "SUPERVISOR",
-      "situacao": "breve",
+      "situacao": "atual",
       "fixo": false,
       "custo": [],
       "icone": "home",
       "cor": "amar",
       "atual": {
-        "tela": "",
+        "tela": "por.morad",
         "icone": "home"
       }
     },
@@ -714,13 +714,13 @@
       "nome": "Blocos",
       "descricao": "Torres, pavimentos e áreas comuns",
       "nivel": "GESTOR",
-      "situacao": "breve",
+      "situacao": "atual",
       "fixo": false,
       "custo": [],
       "icone": "grid",
       "cor": "ciano",
       "atual": {
-        "tela": "",
+        "tela": "por.morad",
         "icone": "fac"
       }
     },
