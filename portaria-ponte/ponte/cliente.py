@@ -1,7 +1,7 @@
-"""Conversa com o Apps Script (doPost /exec). Corpo JSON como text/plain (sem preflight)."""
+"""Conversa com o Apps Script (doPost /exec). Corpo JSON como text/plain (sem preflight).
+Tudo por POST, inclusive o sync (B9): a chave nunca vai na URL."""
 import json
 import logging
-import urllib.parse
 import urllib.request
 
 log = logging.getLogger("ponte.cliente")
@@ -33,7 +33,9 @@ class ClienteAppsScript:
         return self._post({"acao": "portaria_ping", "versao": versao, "cams": cams})
 
     def sync(self):
-        q = urllib.parse.urlencode({"acao": "portaria_sync", "chave": self.chave})
-        sep = "&" if "?" in self.url else "?"
-        with urllib.request.urlopen(self.url + sep + q, timeout=self.timeout) as r:
-            return json.loads(r.read().decode("utf-8"))
+        # B9: por POST (a chave nunca vai na URL)
+        return self._post({"acao": "portaria_sync"})
+
+    def rosto_usado(self, morador, token):
+        """B3: avisa o servidor para apagar o token_rosto ja usado (resposta ignorada)."""
+        return self._post({"acao": "portaria_rosto_usado", "morador": morador, "token": token})

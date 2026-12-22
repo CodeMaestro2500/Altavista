@@ -21,6 +21,7 @@ python baixar_modelos.py || echo ATENCAO: modelos de rosto nao baixaram. A leitu
 if not exist config.yaml copy config.exemplo.yaml config.yaml >nul
 python -m ponte --config config.yaml --gerar-chave
 echo.
-echo Pronto. Agora abra o config.yaml no Bloco de Notas, cole a URL e a chave da portaria e as cameras.
+echo Pronto. Agora abra o config.yaml no Bloco de Notas e cole: a URL, a chave da portaria,
+echo o segredo local da ponte e a origem exata (Portaria - Configuracao) e as cameras.
 echo Depois rode iniciar.bat. Para iniciar junto com o Windows, rode iniciar_com_windows.bat
 pause

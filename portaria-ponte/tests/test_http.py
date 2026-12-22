@@ -13,18 +13,22 @@ from ponte.config import PADRAO, mascarar, validar
 from ponte.rosto import CofreRostos, gerar_chave
 from ponte.servidor import criar_servidor, origem_permitida
 
-ORIG = PADRAO["origens_permitidas"]
+OK_ORIGEM = "https://n-abc-0lu-script.googleusercontent.com"
+ORIG = [OK_ORIGEM]
+SEG = "segredo-local-de-teste-0123456789ab"
+TOKEN = "tok_rosto_0123456789AB"
 
 
 @pytest.mark.parametrize("o,ok", [
-    ("https://n-abc123-0lu-script.googleusercontent.com", True),
-    ("https://script.google.com", True),
-    ("https://codemaestro2500.github.io", True),
-    ("http://script.google.com", False),
+    (OK_ORIGEM, True),
+    (OK_ORIGEM + "/", True),
+    ("https://N-ABC-0lu-script.googleusercontent.com", True),
+    ("https://n-OUTRO-0lu-script.googleusercontent.com", False),
+    ("https://script.google.com", False),
+    ("http://n-abc-0lu-script.googleusercontent.com", False),
     ("https://evil.com", False),
-    ("https://googleusercontent.com.evil.com", False),
-    ("https://a.b.googleusercontent.com", False),
-    ("https://script.google.com.evil.com", False),
+    ("https://n-abc-0lu-script.googleusercontent.com.evil.com", False),
+    ("https://n-abc-0lu-script.googleusercontent.com:444", False),
     ("null", False), ("", False),
 ])
 def test_origens(o, ok):
@@ -37,6 +41,15 @@ def test_validar_host():
         validar(cfg)
     with pytest.raises(ValueError):
         criar_servidor(None, 0, ORIG, host="0.0.0.0")
+    for ruim in (["https://*.googleusercontent.com"], ["https://x.com/caminho"], ["http://x.com"], "x"):
+        cfg = json.loads(json.dumps(PADRAO)); cfg["origens_permitidas"] = ruim
+        with pytest.raises(ValueError):
+            validar(cfg)
+    cfg = json.loads(json.dumps(PADRAO)); cfg["ponte_segredo"] = "curto"
+    with pytest.raises(ValueError):
+        validar(cfg)
+    with pytest.raises(ValueError):
+        criar_servidor(None, 0, ["https://*.googleusercontent.com"], segredo=SEG)
 
 
 def test_mascara():
@@ -45,8 +58,8 @@ def test_mascara():
 
 # ---------- servidor falso do Apps Script ----------
 class Falso(BaseHTTPRequestHandler):
-    recebidos = []
-    consent = True
+    recebidos, gets, usados = [], [], []
+    consent, token, syncs = True, None, 0
 
     def log_message(self, *a):
         pass
@@ -60,13 +73,24 @@ class Falso(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        Falso.gets.append(self.path)
         if self.path.startswith("/exec?"):
-            r = {"ok": True, "moradores": [{"id": "MR-0012", "nome": "Ana Souza", "unidade": "999",
-                                            "consentimento_face": Falso.consent}], "placas": []}
+            r = {"ok": False, "erro": "use POST"}
         else:
             ult = Falso.recebidos[-1][1]
             if ult.get("chave") != "CHAVE":
                 r = {"ok": False, "erro": "chave"}
+            elif ult["acao"] == "portaria_sync":
+                Falso.syncs += 1
+                m = {"id": "MR-0012", "nome": "Ana Souza", "unidade": "999", "consentimento_face": Falso.consent}
+                if Falso.token:
+                    m["token_rosto"] = Falso.token
+                r = {"ok": True, "moradores": [m], "placas": []}
+            elif ult["acao"] == "portaria_rosto_usado":
+                Falso.usados.append((ult["morador"], ult["token"]))
+                if Falso.token == ult["token"]:
+                    Falso.token = None
+                r = {"ok": True}
             elif ult["acao"] == "portaria_evento":
                 r = {"ok": True, "evento": "EV-2026-000123", "identificado": True, "unidade": "999",
                      "bloco": "Único", "nome": "Ana Souza", "alerta": True,
@@ -83,7 +107,8 @@ class Falso(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def falso():
-    Falso.recebidos.clear(); Falso.consent = True
+    Falso.recebidos.clear(); Falso.gets.clear(); Falso.usados.clear()
+    Falso.consent, Falso.token, Falso.syncs = True, None, 0
     s = HTTPServer(("127.0.0.1", 0), Falso)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     yield "http://127.0.0.1:%d/exec" % s.server_port
@@ -103,6 +128,8 @@ def test_contrato_dopost(falso):
     c.ping("1.0.0", [{"id": "cam1", "nome": "x", "tipo": "placa", "ok": True}])
     assert Falso.recebidos[-1][1]["acao"] == "portaria_ping" and Falso.recebidos[-1][1]["versao"] == "1.0.0"
     assert c.sync()["moradores"][0]["id"] == "MR-0012"
+    assert Falso.recebidos[-1][1] == {"acao": "portaria_sync", "chave": "CHAVE"}     # B9: sync por POST
+    assert not [g for g in Falso.gets if "chave=" in g]                              # chave nunca na URL
     assert ClienteAppsScript(falso, "ERRADA").evento("cam1", "placa", "ABC1234", 1, "x") == {"ok": False, "erro": "chave"}
 
 
@@ -123,7 +150,7 @@ class MotorFalso:
 
 @pytest.fixture
 def ponte(falso, tmp_path):
-    cfg = json.loads(json.dumps(PADRAO)); cfg["porta"] = 0
+    cfg = json.loads(json.dumps(PADRAO)); cfg["porta"] = 0; cfg["ponte_segredo"] = SEG
     gerar_chave(str(tmp_path / "k"))
     p = Ponte(cfg, ClienteAppsScript(falso, "CHAVE"), MotorFalso(), CofreRostos(str(tmp_path / "r"), str(tmp_path / "k")),
               {"cam1": CamFalsa()})
@@ -141,23 +168,23 @@ def req(p, metodo, caminho, corpo=None, cab=None):
     return r, r.read()
 
 
-OK_ORIGEM = "https://n-abc-0lu-script.googleusercontent.com"
-
-
 def test_preflight_pna(ponte):
     r, _ = req(ponte, "OPTIONS", "/rosto", cab={"Origin": OK_ORIGEM, "Access-Control-Request-Method": "POST",
                                                "Access-Control-Request-Private-Network": "true"})
     assert r.status == 204
     assert r.getheader("Access-Control-Allow-Origin") == OK_ORIGEM
     assert r.getheader("Access-Control-Allow-Private-Network") == "true"
+    assert "X-Ponte" in r.getheader("Access-Control-Allow-Headers")
     r, _ = req(ponte, "OPTIONS", "/rosto", cab={"Origin": "https://evil.com"})
     assert r.status == 403 and r.getheader("Access-Control-Allow-Origin") is None
 
 
 def test_saude(ponte):
     r, b = req(ponte, "GET", "/saude", cab={"Origin": OK_ORIGEM})
+    assert r.status == 200 and json.loads(b) == {"ok": True, "versao": "1.1.0"}   # sem segredo: so isso
+    r, b = req(ponte, "GET", "/saude", cab={"Origin": OK_ORIGEM, "X-Ponte": SEG})
     d = json.loads(b)
-    assert r.status == 200 and d["ok"] and d["versao"] == "1.0.0"
+    assert r.status == 200 and d["ok"] and d["versao"] == "1.1.0"
     assert d["cams"] == [{"id": "cam1", "nome": "Garagem", "tipo": "placa", "ok": True}]
     assert r.getheader("Access-Control-Allow-Origin") == OK_ORIGEM
     r, _ = req(ponte, "GET", "/saude", cab={"Origin": "https://evil.com"})
@@ -166,7 +193,7 @@ def test_saude(ponte):
 
 def test_mjpeg(ponte):
     c = http.client.HTTPConnection("127.0.0.1", ponte.porta, timeout=5)
-    c.request("GET", "/cam/cam1.mjpg")
+    c.request("GET", "/cam/cam1.mjpg?k=" + SEG)
     r = c.getresponse()
     assert r.status == 200 and r.getheader("Content-Type").startswith("multipart/x-mixed-replace")
     assert r.read(200).startswith(b"--quadro")
@@ -175,7 +202,7 @@ def test_mjpeg(ponte):
 
 def test_sse_recebe_identificacao(ponte):
     c = http.client.HTTPConnection("127.0.0.1", ponte.porta, timeout=5)
-    c.request("GET", "/eventos", headers={"Origin": OK_ORIGEM})
+    c.request("GET", "/eventos?k=" + SEG, headers={"Origin": OK_ORIGEM})
     r = c.getresponse()
     assert r.getheader("Content-Type").startswith("text/event-stream")
     r.fp.readline(); r.fp.readline(); r.fp.readline()  # retry + comentario + linha vazia
@@ -206,9 +233,10 @@ def test_rosto_consentimento_e_revogacao(ponte):
     import base64
     import cv2
     jpg = base64.b64encode(cv2.imencode(".jpg", np.zeros((50, 50, 3), np.uint8))[1].tobytes()).decode()
-    corpo = json.dumps({"morador": "MR-0012", "nome": "Ana Souza", "imagens": [jpg], "token": "T1"})
-    cab = {"Origin": OK_ORIGEM, "Content-Type": "application/json"}
-    r, _ = req(ponte, "POST", "/rosto", corpo, {"Origin": OK_ORIGEM, "Content-Type": "text/plain"})
+    corpo = json.dumps({"morador": "MR-0012", "nome": "Ana Souza", "imagens": [jpg], "token": TOKEN})
+    cab = {"Origin": OK_ORIGEM, "Content-Type": "application/json", "X-Ponte": SEG}
+    Falso.token = TOKEN
+    r, _ = req(ponte, "POST", "/rosto", corpo, {"Origin": OK_ORIGEM, "Content-Type": "text/plain", "X-Ponte": SEG})
     assert r.status == 415                     # sem JSON nao aceita (forca preflight)
     r, _ = req(ponte, "POST", "/rosto", corpo, {"Origin": "https://evil.com", "Content-Type": "application/json"})
     assert r.status == 403
@@ -221,8 +249,12 @@ def test_rosto_consentimento_e_revogacao(ponte):
     Falso.consent = False                      # morador revogou no sistema
     assert ponte.sincronizar() == 1 and ponte.cofre.ids() == []
     Falso.consent = True
-    req(ponte, "POST", "/rosto", corpo, cab)
+    Falso.token = TOKEN2 = "tok_rosto_novo_456789XY"
+    r, _ = req(ponte, "POST", "/rosto", corpo.replace(TOKEN, TOKEN2), cab)
+    assert r.status == 200
     r, b = req(ponte, "DELETE", "/rosto/MR-0012", cab={"Origin": OK_ORIGEM})
+    assert r.status == 401 and ponte.cofre.ids() == ["MR-0012"]                     # sem segredo nao apaga
+    r, b = req(ponte, "DELETE", "/rosto/MR-0012", cab={"Origin": OK_ORIGEM, "X-Ponte": SEG})
     assert json.loads(b)["apagado"] and ponte.cofre.ids() == []
 
 

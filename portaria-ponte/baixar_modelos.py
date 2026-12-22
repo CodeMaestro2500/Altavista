@@ -12,8 +12,9 @@ MODELOS = {
     "face_recognition_sface_2021dec.onnx": BASE + "face_recognition_sface/face_recognition_sface_2021dec.onnx",
 }
 AQUI = os.path.dirname(os.path.abspath(__file__))
-# sha256 esperados. Se vazio, o primeiro download fixa o valor em modelos/sha256.json
-# (confira uma vez com o publicado no repositorio opencv_zoo) e os seguintes precisam bater.
+# sha256 OFICIAIS (B21): tirados dos ponteiros git-lfs do opencv_zoo (campo "oid sha256:" de
+# https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/<modelo>.onnx). Arquivo diferente e recusado.
+# Se modelos.sha256.json estiver vazio, o primeiro download fixa o valor em modelos/sha256.json (confira uma vez).
 ESPERADO = json.load(open(os.path.join(AQUI, "modelos.sha256.json"))) if os.path.exists(os.path.join(AQUI, "modelos.sha256.json")) else {}
 
 
@@ -39,7 +40,7 @@ def main(pasta):
         h = sha256(dest)
         esperado = ESPERADO.get(nome) or fixo.get(nome)
         if esperado and esperado != h:
-            print("ERRO: sha256 de %s nao confere (%s). Arquivo apagado." % (nome, h))
+            print("ERRO: %s e um modelo diferente do oficial (sha256 %s). Arquivo apagado." % (nome, h))
             os.remove(dest)
             erro = True
             continue

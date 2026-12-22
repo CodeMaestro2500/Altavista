@@ -5,11 +5,13 @@ import re
 PADRAO = {
     "apps_script_url": "",
     "portaria_chave": "",
+    "ponte_segredo": "",
     "porta": 8790,
-    "origens_permitidas": ["https://*.googleusercontent.com", "https://script.google.com",
-                           "https://codemaestro2500.github.io"],
+    # B1: origem EXATA da pagina do ALTAVISTA (Configuracao da portaria mostra e copia). Sem curinga.
+    "origens_permitidas": [],
     "limiares": {"placa_confianca": 0.55, "placa_confirmacoes": 2, "face_deteccao": 0.85,
-                 "face_reconhecimento": 0.40, "face_tamanho_min_px": 60, "dedupe_segundos": 120},
+                 "face_reconhecimento": 0.40, "face_tamanho_min_px": 60, "dedupe_segundos": 120,
+                 "eventos_por_minuto": 20, "placa_parada_minutos": 30, "placa_saida_segundos": 60},
     "tesseract_cmd": "",
     "pasta_modelos": "modelos",
     "pasta_dados": "dados",
@@ -19,6 +21,8 @@ PADRAO = {
     "cameras": [],
 }
 TIPOS = ("placa", "face", "livre")
+RE_ORIGEM = re.compile(r"^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$")
+RE_SEGREDO = re.compile(r"^[A-Za-z0-9_-]{24,128}$")
 
 
 def carregar(caminho):
@@ -47,6 +51,20 @@ def validar(cfg):
     cfg["host"] = "127.0.0.1"
     if not (1024 <= int(cfg["porta"]) <= 65535):
         erros.append("porta invalida")
+    orig = cfg.get("origens_permitidas") or []
+    if not isinstance(orig, list):
+        erros.append("origens_permitidas deve ser uma lista")
+        orig = []
+    orig = [str(o).strip().lower().rstrip("/") for o in orig]
+    cfg["origens_permitidas"] = orig
+    for o in orig:
+        if not RE_ORIGEM.match(str(o)):
+            erros.append("origens_permitidas: %r invalida (use a origem exata https://host, sem '*' e sem caminho)" % o)
+    seg = str(cfg.get("ponte_segredo") or "")
+    if seg.upper().startswith("COLE"):
+        erros.append("ponte_segredo: troque o exemplo pelo segredo da Configuracao da portaria")
+    elif seg and not RE_SEGREDO.match(seg):
+        erros.append("ponte_segredo: 24 a 128 caracteres A-Z a-z 0-9 _ - (copie da Configuracao da portaria)")
     ids = set()
     for c in cfg["cameras"]:
         if not re.match(r"^[A-Za-z0-9_-]{1,20}$", str(c.get("id", ""))):
@@ -72,3 +90,8 @@ def validar(cfg):
 def mascarar(fonte):
     """Esconde usuario:senha de uma URL RTSP para log e tela."""
     return re.sub(r"(rtsp://)([^@/]+)@", r"\1***@", str(fonte))
+
+
+def mascarar_url(texto):
+    """Esconde segredo/chave em caminhos e URLs (?k=, chave=, token=)."""
+    return re.sub(r"((?:^|[?&])(?:k|chave|token)=)[^&\s]*", r"\1***", str(texto))

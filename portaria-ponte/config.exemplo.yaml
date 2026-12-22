@@ -3,12 +3,16 @@
 apps_script_url: "https://script.google.com/macros/s/COLE_AQUI/exec"
 portaria_chave: "COLE_A_CHAVE_AQUI"
 
+# Segredo local da ponte (Portaria > Configuracao > "Segredo local da ponte" > Copiar). 24+ caracteres.
+# A tela manda esse segredo em cada pedido; sem ele a ponte nao mostra cameras nem eventos.
+ponte_segredo: "COLE_O_SEGREDO_LOCAL_AQUI_000000"
+
 porta: 8790            # a ponte so escuta em 127.0.0.1 (este computador)
 
-origens_permitidas:    # paginas que podem falar com a ponte
-  - "https://*.googleusercontent.com"
-  - "https://script.google.com"
-  - "https://codemaestro2500.github.io"
+# Origem EXATA da tela do ALTAVISTA (Portaria > Configuracao mostra e tem botao Copiar).
+# Curinga (*) NAO e aceito: qualquer Apps Script do mundo usaria o mesmo dominio.
+origens_permitidas:
+  - "https://n-COLEAQUI-0lu-script.googleusercontent.com"
 
 limiares:
   placa_confianca: 0.55      # 0..1  (suba se aparecerem placas erradas)
@@ -17,6 +21,9 @@ limiares:
   face_reconhecimento: 0.40  # similaridade minima (0.36 a 0.50). Suba se confundir pessoas
   face_tamanho_min_px: 60    # rosto menor que isso (longe) e ignorado
   dedupe_segundos: 120
+  eventos_por_minuto: 20     # por camera; o excesso e descartado (1 aviso no log)
+  placa_parada_minutos: 30   # carro parado na frente da camera so sobe de novo depois disso
+  placa_saida_segundos: 60   # sem ver a placa por esse tempo = carro saiu do quadro
 
 tesseract_cmd: "C:/Program Files/Tesseract-OCR/tesseract.exe"   # vazio = usar o do PATH
 sync_minutos: 5

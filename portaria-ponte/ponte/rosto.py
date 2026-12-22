@@ -11,6 +11,25 @@ import numpy as np
 from cryptography.fernet import Fernet, InvalidToken
 
 RE_MORADOR = re.compile(r"^MR-\d{1,8}$")
+MODELO_DET, MODELO_REC = "face_detection_yunet_2023mar.onnx", "face_recognition_sface_2021dec.onnx"
+
+
+def conferir_modelos(pasta, esperado):
+    """B21 -> ("ok"|"ausente"|"adulterado"|"sem_hash", detalhe). Compara com os sha256 oficiais."""
+    import hashlib
+    for nome in (MODELO_DET, MODELO_REC):
+        arq = os.path.join(pasta, nome)
+        if not os.path.exists(arq):
+            return "ausente", nome
+        if not esperado.get(nome):
+            return "sem_hash", nome
+        h = hashlib.sha256()
+        with open(arq, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""):
+                h.update(b)
+        if h.hexdigest() != esperado[nome].lower():
+            return "adulterado", "%s (sha256 %s)" % (nome, h.hexdigest())
+    return "ok", ""
 
 
 def gerar_chave(caminho):
@@ -29,10 +48,12 @@ def gerar_chave(caminho):
 class CofreRostos:
     """{morador_id: {"nome":..., "vetores":[[128 floats], ...], "em":...}} criptografado."""
 
-    def __init__(self, arquivo, arquivo_chave):
+    def __init__(self, arquivo, arquivo_chave=None, chave=None):
         self.arq, self.lock = arquivo, threading.RLock()
-        with open(arquivo_chave, "rb") as f:
-            self.f = Fernet(f.read().strip())
+        if chave is None:
+            with open(arquivo_chave, "rb") as f:
+                chave = f.read().strip()
+        self.f = Fernet(chave)
         self.dados = self._carregar()
         self._cache = None
 

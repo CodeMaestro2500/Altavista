@@ -3,6 +3,9 @@ import argparse
 import base64
 import collections
 import datetime
+import hashlib
+import hmac
+import json
 import logging
 import logging.handlers
 import os
@@ -12,9 +15,10 @@ import threading
 import time
 
 from . import VERSAO
+from .chave import ErroCofre, obter_chave
 from .config import carregar, mascarar
-from .dedupe import Dedupe
-from .rosto import RE_MORADOR, CofreRostos, gerar_chave
+from .dedupe import Dedupe, LimiteTaxa
+from .rosto import MODELO_DET, MODELO_REC, RE_MORADOR, CofreRostos, conferir_modelos
 from .servidor import Difusor, criar_servidor
 
 log = logging.getLogger("ponte")
@@ -48,7 +52,14 @@ class Ponte:
         self.cfg, self.cliente, self.motor, self.cofre = cfg, cliente, motor_rosto, cofre
         self.cameras = cameras or {}
         self.difusor, self.parando = Difusor(), threading.Event()
-        self.dedupe = Dedupe(cfg["limiares"]["dedupe_segundos"])
+        lim = cfg["limiares"]
+        self.dedupe = Dedupe(lim["dedupe_segundos"], parada_segundos=60 * lim.get("placa_parada_minutos", 30),
+                             saida_segundos=lim.get("placa_saida_segundos", 60))
+        self.taxa = LimiteTaxa(lim.get("eventos_por_minuto", 20))
+        self.modelos = "ok" if motor_rosto else "ausente"
+        self.arq_tokens = os.path.join(os.path.dirname(os.path.abspath(cofre.arq)), "tokens_usados.json") if cofre else None
+        self.tokens_usados = self._ler_tokens()
+        self.lock_rosto = threading.Lock()
         self.fila = queue.Queue(maxsize=500)
         self.pendentes_offline = collections.deque(maxlen=500)
         self.sync_dados, self.sync_em, self.servidor_ok = None, None, None
@@ -59,7 +70,45 @@ class Ponte:
                 "cams": [{"id": c.id, "nome": c.nome, "tipo": c.tipo, "ok": bool(c.ok)} for c in self.cameras.values()],
                 "servidor": self.servidor_ok, "sync": self.sync_em,
                 "rostos": len(self.cofre.ids()) if self.cofre else 0,
-                "reconhecimento_facial": self.motor is not None}
+                "reconhecimento_facial": self.motor is not None, "modelos": self.modelos}
+
+    # ---------- token de rosto de uso unico (B3) ----------
+    @staticmethod
+    def _h(token):
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def _ler_tokens(self):
+        try:
+            with open(self.arq_tokens, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            lim = time.time() - 86400
+            return {k: v for k, v in d.items() if isinstance(v, (int, float)) and v > lim}
+        except Exception:
+            return {}
+
+    def _marcar_token(self, token):
+        self.tokens_usados[self._h(token)] = time.time()
+        if self.arq_tokens:
+            lim = time.time() - 86400
+            self.tokens_usados = {k: v for k, v in self.tokens_usados.items() if v > lim}
+            tmp = self.arq_tokens + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.tokens_usados, f)
+            os.replace(tmp, self.arq_tokens)
+
+    def _token_confere(self, m, token):
+        esperado = str((m or {}).get("token_rosto") or "")
+        return bool(esperado) and len(esperado) >= 16 and hmac.compare_digest(esperado.encode(), token.encode()) \
+            and self._h(token) not in self.tokens_usados
+
+    def _avisar_token_usado(self, mid, token):
+        def f():
+            try:
+                self.cliente.rosto_usado(mid, token)
+            except Exception as e:
+                log.warning("Aviso de token usado nao chegou ao servidor (%s); o proximo sync resolve", e)
+        if self.cliente:
+            threading.Thread(target=f, daemon=True, name="token-usado").start()
 
     # ---------- sync / LGPD ----------
     def _moradores(self):
@@ -97,16 +146,25 @@ class Ponte:
             return 503, {"ok": False, "erro": "reconhecimento facial desligado (modelos nao instalados)"}
         mid, nome = str(corpo.get("morador", "")), str(corpo.get("nome", ""))[:80]
         imgs, token = corpo.get("imagens") or [], str(corpo.get("token") or "")
-        if not RE_MORADOR.match(mid) or not imgs or not token:
+        if not RE_MORADOR.match(mid) or not isinstance(imgs, list) or not imgs:
             return 400, {"ok": False, "erro": "informe morador (MR-NNNN), imagens e token"}
+        if not token or len(token) > 200:
+            log.warning("Cadastro de rosto recusado: %s sem token", mid)
+            return 403, {"ok": False, "erro": "token"}
+        with self.lock_rosto:  # um cadastro por vez: o token nao pode ser usado 2x em paralelo
+            return self._cadastrar(mid, nome, imgs, token)
+
+    def _cadastrar(self, mid, nome, imgs, token):
         m = self._moradores().get(mid)
-        if not (m and m.get("consentimento_face") is True) and self.cliente:
-            self.sincronizar()  # consentimento pode ter acabado de ser registrado
+        ok = lambda m: bool(m and m.get("consentimento_face") is True)  # noqa: E731
+        if (not ok(m) or not self._token_confere(m, token)) and self.cliente:
+            self.sincronizar()  # consentimento/token podem ter acabado de ser gerados
             m = self._moradores().get(mid)
-        if not (m and m.get("consentimento_face") is True):
+        if not ok(m):
             log.warning("Cadastro de rosto recusado: %s sem consentimento no servidor", mid)
             return 403, {"ok": False, "erro": "sem consentimento registrado no sistema"}
-        if m.get("token_rosto") and m.get("token_rosto") != token:
+        if not self._token_confere(m, token):
+            log.warning("Cadastro de rosto recusado: %s com token ausente, errado ou ja usado", mid)
             return 403, {"ok": False, "erro": "token"}
         import cv2
         import numpy as np
@@ -125,12 +183,16 @@ class Ponte:
         if not vetores:
             return 422, {"ok": False, "erro": "nenhum rosto encontrado nas fotos"}
         self.cofre.gravar(mid, nome or m.get("nome", ""), vetores)
+        self._marcar_token(token)
+        self._avisar_token_usado(mid, token)
         log.info("Rosto cadastrado para %s (%d fotos validas)", mid, len(vetores))
         return 200, {"ok": True, "morador": mid, "imagens_ok": len(vetores), "imagens": len(imgs)}
 
     # ---------- identificacoes ----------
     def identificar(self, cam, tipo, valor, confianca, foto=None):
-        if not self.dedupe.novo(cam, valor):
+        if not self.dedupe.novo(cam, valor, parada=(tipo == "placa")):
+            return False
+        if not self.taxa.permitir(cam):  # B10: no maximo N por minuto por camera
             return False
         try:
             self.fila.put_nowait((cam, tipo, valor, confianca, agora_iso(), foto if tipo == "placa" else None))
@@ -232,6 +294,10 @@ class Ponte:
             self.parando.wait(max(0.01, intervalo - (time.time() - t0)))
 
     def iniciar(self):
+        if not self.cfg.get("ponte_segredo"):
+            log.warning("ponte_segredo vazio: a tela nao vai ver cameras nem eventos (copie da Configuracao da portaria)")
+        if not self.cfg.get("origens_permitidas"):
+            log.warning("origens_permitidas vazia: copie a origem exata da Configuracao da portaria")
         srv = criar_servidor(self, self.cfg["porta"], self.cfg["origens_permitidas"])
         threading.Thread(target=srv.serve_forever, daemon=True, name="http").start()
         threading.Thread(target=self._laco_envio, daemon=True, name="envio").start()
@@ -248,6 +314,19 @@ class Ponte:
         self.parando.set()
         for c in self.cameras.values():
             c.parar.set()
+
+
+def hashes_esperados(pasta_modelos):
+    """B21: sha256 oficiais (modelos.sha256.json, ao lado da pasta ponte/); se vazio, os fixados no 1o download."""
+    d = {}
+    for arq in (os.path.join(pasta_modelos, "sha256.json"),
+                os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modelos.sha256.json")):
+        try:
+            with open(arq, "r", encoding="utf-8") as f:
+                d.update({k: v for k, v in json.load(f).items() if v})
+        except (OSError, ValueError):
+            pass
+    return d
 
 
 def configurar_log(pasta):
@@ -270,13 +349,18 @@ def main(argv=None):
     ap.add_argument("--gerar-chave", action="store_true", help="cria a chave dos rostos (instalacao)")
     ap.add_argument("--verificar", action="store_true", help="confere config, modelos e servidor e sai")
     a = ap.parse_args(argv)
+    if a.gerar_chave:  # na instalacao o config.yaml ainda nao foi preenchido
+        try:
+            pasta = carregar(a.config)["pasta_dados"]
+        except (OSError, ValueError):
+            pasta = os.path.join(os.path.dirname(os.path.abspath(a.config)), "dados")
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+        obter_chave(pasta)
+        print("Chave dos rostos pronta.")
+        return
     cfg = carregar(a.config)
     configurar_log(cfg["pasta_logs"])
     os.makedirs(cfg["pasta_dados"], exist_ok=True)
-    arq_chave = os.path.join(cfg["pasta_dados"], "chave_rostos.key")
-    if a.gerar_chave:
-        print("Chave criada." if gerar_chave(arq_chave) else "Chave ja existia (mantida).")
-        return
     from .cameras import Camera
     from .cliente import ClienteAppsScript
     if a.teste:
@@ -284,22 +368,31 @@ def main(argv=None):
             c["fonte"] = a.teste
     cliente = ClienteAppsScript(cfg["apps_script_url"], cfg["portaria_chave"]) if cfg["apps_script_url"] else None
     motor = cofre = None
-    det = os.path.join(cfg["pasta_modelos"], "face_detection_yunet_2023mar.onnx")
-    rec = os.path.join(cfg["pasta_modelos"], "face_recognition_sface_2021dec.onnx")
-    if os.path.exists(det) and os.path.exists(rec):
+    estado, detalhe = conferir_modelos(cfg["pasta_modelos"], hashes_esperados(cfg["pasta_modelos"]))
+    if estado == "adulterado":
+        log.error("Reconhecimento facial DESLIGADO: modelo diferente do oficial: %s. Apague e rode baixar_modelos.py", detalhe)
+    elif estado == "ausente":
+        log.warning("Modelos de rosto ausentes em %s: reconhecimento facial desligado (rode baixar_modelos.py)", cfg["pasta_modelos"])
+    else:
+        if estado == "sem_hash":
+            log.warning("Sem sha256 oficial para %s: confira o modelo com o opencv_zoo", detalhe)
         from .rosto import MotorRosto
         lim = cfg["limiares"]
-        motor = MotorRosto(det, rec, lim["face_deteccao"], lim["face_reconhecimento"], lim["face_tamanho_min_px"])
-        gerar_chave(arq_chave)
-        cofre = CofreRostos(os.path.join(cfg["pasta_dados"], "rostos.dat"), arq_chave)
-    else:
-        log.warning("Modelos de rosto ausentes em %s: reconhecimento facial desligado (rode baixar_modelos.py)", cfg["pasta_modelos"])
+        try:
+            cofre = CofreRostos(os.path.join(cfg["pasta_dados"], "rostos.dat"), chave=obter_chave(cfg["pasta_dados"]))
+            motor = MotorRosto(os.path.join(cfg["pasta_modelos"], MODELO_DET), os.path.join(cfg["pasta_modelos"], MODELO_REC),
+                               lim["face_deteccao"], lim["face_reconhecimento"], lim["face_tamanho_min_px"])
+        except (ErroCofre, RuntimeError) as e:
+            log.error("Reconhecimento facial DESLIGADO: %s", e)
+            motor = cofre = None
     cams = {c["id"]: Camera(c) for c in cfg["cameras"]}
     for c in cfg["cameras"]:
         log.info("Camera %s '%s' tipo %s fonte %s", c["id"], c["nome"], c["tipo"], mascarar(c["fonte"]))
     p = Ponte(cfg, cliente, motor, cofre, cams)
+    p.modelos = estado if estado != "sem_hash" else "ok"
     if a.verificar:
-        print("Config OK. Cameras:", len(cams), "| Rosto:", "ligado" if motor else "DESLIGADO")
+        print("Config OK. Cameras:", len(cams), "| Rosto:", "ligado" if motor else "DESLIGADO", "| Modelos:", p.modelos,
+              "| Segredo local:", "ok" if cfg.get("ponte_segredo") else "FALTA", "| Origens:", cfg["origens_permitidas"] or "FALTA")
         if cliente:
             try:
                 print("Servidor:", cliente.ping(VERSAO, p.saude()["cams"]))
