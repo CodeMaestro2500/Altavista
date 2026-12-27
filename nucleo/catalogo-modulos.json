@@ -77,6 +77,7 @@
         "assemb",
         "docs",
         "financ",
+        "contasord",
         "prestcont",
         "func",
         "agenda"
@@ -915,6 +916,24 @@
       "cor": "verde",
       "atual": {
         "tela": "",
+        "icone": "money"
+      }
+    },
+    {
+      "id": "contasord",
+      "grupo": "Financeiro",
+      "nome": "Contas ordinárias",
+      "descricao": "Despesas × receitas ordinárias, previsto × realizado, inadimplência e fluxo de trabalho com alertas",
+      "nivel": "SUPERVISOR",
+      "situacao": "atual",
+      "fixo": false,
+      "custo": [
+        "whatsapp"
+      ],
+      "icone": "money",
+      "cor": "azul",
+      "atual": {
+        "tela": "fin.contas",
         "icone": "money"
       }
     },
