@@ -53,7 +53,39 @@
   addEventListener('message', e => {
     if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(new URL(e.origin).hostname)) return;
     if (e.data && e.data.fc === 'scan') { LQ.volta = !!e.data.volta; abrirLeitor(); }
+    if (e.data && e.data.fc === 'cam') camIniciar(e.source, e.data);
+    if (e.data && e.data.fc === 'camparar') camParar(e.data.id);
   });
+
+  /* ---------- Webcam para o app: dentro dos quadros do Google a câmera é bloqueada; aqui ela é liberada.
+     A casca abre a webcam e repassa os quadros ao vivo para a tela que pediu. ---------- */
+  const CAMS = {};
+  async function camIniciar(src, d) {
+    const id = String(d.id || ''); if (!id || !src) return;
+    try { src.postMessage({ fc: 'camack', id: id }, '*'); } catch (e) {}
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: d.video || true, audio: false });
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true;
+      v.style.cssText = 'position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:0;pointer-events:none';
+      document.body.appendChild(v); v.srcObject = st; await v.play();
+      const c = CAMS[id] = { st: st, v: v, on: 1, tm: 0 };
+      const passo = async () => {
+        if (!c.on) return;
+        if (v.readyState >= 2 && v.videoWidth) { try { const b = await createImageBitmap(v); if (!c.on) { b.close(); return; } src.postMessage({ fc: 'camquadro', id: id, bmp: b }, '*', [b]); } catch (e) {} }
+        c.tm = setTimeout(passo, 66);
+      };
+      passo();
+    } catch (e) {
+      try { src.postMessage({ fc: 'camerro', id: id, nome: (e && e.name) || 'Error', msg: '' }, '*'); } catch (x) {}
+    }
+  }
+  function camParar(id) {
+    const c = CAMS[id]; if (!c) return; c.on = 0; clearTimeout(c.tm);
+    try { c.st.getTracks().forEach(t => t.stop()); } catch (e) {}
+    try { c.v.remove(); } catch (e) {}
+    delete CAMS[id];
+  }
+  app.addEventListener('load', () => Object.keys(CAMS).forEach(camParar));
   function jsqr() {
     if (window.jsQR) return Promise.resolve();
     return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = ok; s.onerror = nok; document.head.appendChild(s); });
@@ -68,6 +100,7 @@
     return r ? r.data : '';
   }
   function tratar(txt) {
+    if (LQ.volta) { try { navigator.vibrate && navigator.vibrate(90); } catch (e) {} fechar(); LQ.volta = false; devolver(app.contentWindow, txt, 0); return true; }
     let amb = '', t = '';
     try { const u = new URL(txt); amb = u.searchParams.get('amb') || ''; t = u.searchParams.get('t') || ''; } catch (e) {}
     if (!amb) { aviso('QR não reconhecido. Aponte para o QR de um ambiente.'); return false; }
